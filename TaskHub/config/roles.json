@@ -1,0 +1,89 @@
+{
+  "roles": [
+    {
+      "id": "pm",
+      "title": "任務管理",
+      "nickname": "管家",
+      "color": "#4f8a4b",
+      "station": "任務板",
+      "maxAgents": 1,
+      "duties": [
+        "把可分派任務指派給閒置的 agent",
+        "處理受阻回報、協調跨角色問題",
+        "需要拍板的事整理成選項寄給屋主"
+      ],
+      "members": [
+        "我是管家"
+      ],
+      "model": "sonnet",
+      "geminiModel": "flash"
+    },
+    {
+      "id": "dev",
+      "title": "開發",
+      "nickname": "開發",
+      "color": "#3a8fd6",
+      "station": "電腦桌",
+      "maxAgents": 3,
+      "duties": [
+        "實作被分派的任務與測試",
+        "只修改任務範圍內的檔案",
+        "完成後提交驗收"
+      ],
+      "members": [
+        "我是開發"
+      ],
+      "model": "opus",
+      "geminiModel": "pro"
+    },
+    {
+      "id": "qa",
+      "title": "測試驗收",
+      "nickname": "驗收",
+      "color": "#e8873a",
+      "station": "測試台",
+      "maxAgents": 1,
+      "duties": [
+        "實際執行測試、逐項核對驗收標準",
+        "不修改受測程式，只回報問題"
+      ],
+      "members": [
+        "我是驗收"
+      ],
+      "model": "opus",
+      "geminiModel": "pro"
+    },
+    {
+      "id": "docs",
+      "title": "文件管理",
+      "nickname": "文件",
+      "color": "#c9658f",
+      "station": "書桌",
+      "maxAgents": 1,
+      "duties": [
+        "維護文件與決策紀錄"
+      ],
+      "members": [
+        "我是文件"
+      ],
+      "model": "sonnet",
+      "geminiModel": "flash"
+    },
+    {
+      "id": "hub",
+      "title": "小屋修繕",
+      "nickname": "修繕",
+      "color": "#8a6d4b",
+      "station": "小屋各處",
+      "maxAgents": 1,
+      "duties": [
+        "維護 TaskHub 本身"
+      ],
+      "members": [
+        "我是修繕"
+      ],
+      "model": "sonnet",
+      "geminiModel": "pro"
+    }
+  ]
+}

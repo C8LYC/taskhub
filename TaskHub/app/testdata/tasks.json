@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "project": "範例專案",
+  "source": "",
+  "agents": {},
+  "phases": [
+    {
+      "id": 1,
+      "name": "第一階段"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T01",
+      "name": "第一個任務",
+      "phase": 1,
+      "folder": "src/t01",
+      "deps": [],
+      "role": "dev",
+      "desc": "範例任務",
+      "scope": "範例",
+      "outOfScope": "",
+      "contract": "",
+      "gate": "",
+      "acceptance": [
+        {
+          "text": "可以用",
+          "ok": false
+        }
+      ],
+      "status": "done",
+      "assignee": "dev-1",
+      "notes": ""
+    },
+    {
+      "id": "T02",
+      "name": "第二個任務",
+      "phase": 1,
+      "folder": "src/t02",
+      "deps": [
+        "T01"
+      ],
+      "role": "dev",
+      "desc": "範例任務",
+      "scope": "範例",
+      "outOfScope": "",
+      "contract": "",
+      "gate": "",
+      "acceptance": [
+        {
+          "text": "可以用",
+          "ok": false
+        }
+      ],
+      "status": "ready",
+      "assignee": "",
+      "notes": ""
+    },
+    {
+      "id": "T03",
+      "name": "第三個任務",
+      "phase": 1,
+      "folder": "src/t03",
+      "deps": [
+        "T02"
+      ],
+      "role": "dev",
+      "desc": "範例任務",
+      "scope": "範例",
+      "outOfScope": "",
+      "contract": "",
+      "gate": "",
+      "acceptance": [
+        {
+          "text": "可以用",
+          "ok": false
+        }
+      ],
+      "status": "waiting",
+      "assignee": "",
+      "notes": ""
+    }
+  ],
+  "history": [],
+  "policy": {},
+  "edits": [],
+  "editNext": 1
+}

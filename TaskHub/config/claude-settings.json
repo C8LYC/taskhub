@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python TaskHub/app/hub.py:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook SessionStart", "timeout": 30 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook UserPromptSubmit", "timeout": 30 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook PostToolUse", "timeout": 30 } ] }
+    ],
+    "Notification": [
+      { "matcher": "permission_prompt", "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook Notification", "timeout": 30 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook Stop", "timeout": 1800 } ] }
+    ],
+    "StopFailure": [
+      { "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook StopFailure", "timeout": 30 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/TaskHub/app/hub.py\" hook SessionEnd", "timeout": 30 } ] }
+    ]
+  }
+}

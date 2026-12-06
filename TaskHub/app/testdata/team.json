@@ -1,0 +1,70 @@
+{
+  "agents": {
+    "pm-1": {
+      "role": "pm",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "dev-1": {
+      "role": "dev",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "dev-2": {
+      "role": "dev",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "dev-3": {
+      "role": "dev",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "qa-1": {
+      "role": "qa",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "docs-1": {
+      "role": "docs",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "hub-1": {
+      "role": "hub",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    },
+    "hub-2": {
+      "role": "hub",
+      "joinedAt": "2026-01-01T00:00:00+08:00",
+      "state": "resting",
+      "resident": true,
+      "lastSeen": "2026-01-01T00:00:00+08:00",
+      "nagged": []
+    }
+  },
+  "sessions": {},
+  "closing": null
+}

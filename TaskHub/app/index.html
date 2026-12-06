@@ -1,0 +1,2791 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskHub 小屋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4ead9; --panel: #fffaf0; --panel-2: #f3e7d2; --line: #e2d0b2; --text: #3b2a1e; --muted: #8a7259;
+  --accent: #c0612f; --accent-soft: #f7dcc8; --on-accent: #ffffff;
+  --c-ready: #2f78c4; --c-waiting: #a8987f; --c-progress: #d98b0b; --c-review: #8a55d6; --c-done: #3f9a55; --c-blocked: #d64545; --c-paused: #6f7f99;
+  --c-working: #3f9a55; --c-idle: #2f78c4; --c-asleep: #8a7aa8; --c-offline: #a8987f;
+  --node-bg: #fffaf0; --shadow: 0 1px 2px rgba(80,50,20,.08), 0 3px 10px rgba(80,50,20,.06);
+  --pixel: "DotGothic16", "Microsoft JhengHei", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d1712; --panel: #29211a; --panel-2: #342a21; --line: #463829; --text: #f1e6d6; --muted: #b9a58e;
+    --accent: #f0955e; --accent-soft: #4a3020; --on-accent: #1d1712;
+    --c-ready: #6ea8ec; --c-waiting: #85776a; --c-progress: #f0a83a; --c-review: #b58cf2; --c-done: #5cc47f; --c-blocked: #f06b6b; --c-paused: #9aa8c0;
+    --c-working: #5cc47f; --c-idle: #6ea8ec; --c-asleep: #a99ad0; --c-offline: #85776a;
+    --node-bg: #2f261e; --shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d1712; --panel: #29211a; --panel-2: #342a21; --line: #463829; --text: #f1e6d6; --muted: #b9a58e;
+  --accent: #f0955e; --accent-soft: #4a3020; --on-accent: #1d1712;
+  --c-ready: #6ea8ec; --c-waiting: #85776a; --c-progress: #f0a83a; --c-review: #b58cf2; --c-done: #5cc47f; --c-blocked: #f06b6b; --c-paused: #9aa8c0;
+  --c-working: #5cc47f; --c-idle: #6ea8ec; --c-asleep: #a99ad0; --c-offline: #85776a;
+  --node-bg: #2f261e; --shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.primary:hover { filter: brightness(1.07); }
+button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button.small { padding: 3px 9px; font-size: 12.5px; }
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; min-width: 0; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+header h1 { font: 22px var(--pixel); margin: 0; letter-spacing: 1px; }
+header .proj { color: var(--muted); }
+header .spacer { flex: 1; }
+.tsearch { position: relative; flex: 1 1 240px; max-width: 440px; }
+.tsearch input { width: 100%; }
+.tsres { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 35; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.28); max-height: 60vh; overflow-y: auto; }
+.tsres .it { display: flex; gap: 8px; align-items: center; padding: 7px 10px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--line); }
+.tsres .it:last-child { border-bottom: 0; }
+.tsres .it.sel, .tsres .it:hover { background: var(--panel-2); }
+.tsres .it b { min-width: 42px; }
+.tsres .it .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsres .it .hit { color: var(--muted); font-size: 12px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsres .more { color: var(--accent); justify-content: center; }
+@media (max-width: 700px) { .tsearch { flex-basis: 100%; max-width: none; order: 5; } }
+.conn { font-size: 12.5px; padding: 3px 10px; border-radius: 99px; background: var(--panel-2); color: var(--muted); }
+.conn.ok { color: var(--c-done); } .conn.warn { color: var(--c-blocked); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font: 16px var(--pixel); margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.card h2 .count { color: var(--muted); font: 13px "Segoe UI", "Microsoft JhengHei", sans-serif; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+/*：手機上長網址／路徑／代號（不可斷的字）會把版面撐寬，iOS 就把整頁縮小，內容只佔左邊 2/3。窄螢幕允許任意處斷行 */
+@media (max-width: 900px) { body { overflow-wrap: anywhere; } .wrap, .card, .item { min-width: 0; } }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* house */
+.house { padding: 10px; }
+.scene-wrap { position: relative; width: 100%; max-width: 1280px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
+#scene { display: block; width: 100%; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; aspect-ratio: 400 / 200; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+.tag { position: absolute; transform: translate(-50%, 0); pointer-events: auto; font: 11px var(--pixel); padding: 0 5px; border-radius: 4px;
+  background: rgba(40,28,18,.78); color: #fff4e0; border: 0; white-space: nowrap; line-height: 16px; }
+.tag.ghost { background: rgba(40,28,18,.35); color: rgba(255,244,224,.8); }
+/* 名牌只放名字：狀態色是底下一條細線（不是圓點），未讀信是右上角外側的信封角標，看起來不像「在動」的狀態 */
+.tag { box-shadow: inset 0 -2px 0 var(--tc, transparent); }
+.tag .ub { position: absolute; right: -9px; top: -9px; background: #fffaf0; color: #3b2a1e; border: 1px solid #3b2a1e; border-radius: 99px; font-size: 10px; line-height: 13px; padding: 0 4px; pointer-events: none; }
+.hit { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; background: transparent; border: 0; padding: 0; width: 5%; height: 9.5%; }
+.bubble { position: absolute; transform: translate(-50%, -100%); background: #fffaf0; color: #3b2a1e; border: 2px solid #3b2a1e; border-radius: 6px;
+  font: 11px var(--pixel); padding: 1px 6px; white-space: nowrap; max-width: 30%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 4px solid transparent; border-top-color: #3b2a1e; }
+.bubble.alert { background: #ffe1e1; border-color: #b33a3a; color: #8a1f1f; } .bubble.alert::after { border-top-color: #b33a3a; }
+.bubble.ask { background: #fff3c4; }
+.st.perm { color: #fff; font-weight: 700; background: #b33a3a; border-radius: 6px; padding: 0 4px; }
+.gatebox.permbox { border-left-color: #b33a3a; }
+.st.limit { color: #9b2c2c; font-weight: 600; background: #fde3e3; border-radius: 6px; padding: 0 4px; }
+.st.doze { color: #5b4a86; font-weight: 600; background: #ece6f7; border-radius: 6px; padding: 0 4px; }
+.st.waitowner { color: #9b2c2c; font-weight: 700; background: #ffe8c2; border-radius: 6px; padding: 0 4px; }  /* 等屋主回覆：醒目 */
+.st.orphan { color: #8a4b00; font-weight: 600; background: #fde9cc; border-radius: 6px; padding: 0 4px; }
+.cto-doze { font-size: 12px; color: var(--c-asleep); font-weight: 600; }
+.bubble.zz { background: #ece6f7; color: #5b4a86; border-color: #5b4a86; } .bubble.zz::after { border-top-color: #5b4a86; }
+.mailbox-btn { position: absolute; pointer-events: auto; transform: translate(-50%, -100%); font: 11px var(--pixel); background: rgba(40,28,18,.78);
+  color: #fff4e0; border: 0; border-radius: 4px; padding: 0 5px; line-height: 16px; white-space: nowrap; }
+.mailbox-btn.has { background: #c0412f; }
+@media (max-width: 700px) { .tag, .bubble, .mailbox-btn { font-size: 9px; line-height: 13px; } .bubble { max-width: 40%; } .tag .ub { font-size: 8px; line-height: 11px; right: -7px; top: -7px; } }
+
+.roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.rcard { display: flex; gap: 10px; align-items: flex-start; background: var(--panel-2); border-radius: 10px; padding: 8px 10px; cursor: pointer; border: 1px solid transparent; text-align: left; }
+.rcard:hover { border-color: var(--accent); }
+.rcard img { width: 36px; height: 48px; image-rendering: pixelated; flex: none; }
+.rcard .t { font: 13px var(--pixel); }
+.rcard .n { font-size: 12px; color: var(--muted); }
+.rcard .t .id { font: 11px ui-monospace, monospace; color: var(--muted); margin-left: 4px; }
+.rcard.ghost { opacity: .65; }
+.rcard .members { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; font-size: 12px; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.stat .n { font: 24px var(--pixel); font-variant-numeric: tabular-nums; }
+.stat .l { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+.progress { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.progress > div { height: 100%; background: var(--c-done); }
+.crit { margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.crit b { color: var(--text); }
+.crit .chain span { display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--panel-2); color: var(--text); cursor: pointer; margin: 2px 0; }
+
+/* lists */
+.list { display: flex; flex-direction: column; gap: 10px; }
+.empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.item .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.item .top .t { font-weight: 600; cursor: pointer; }
+.item .top .t:hover { color: var(--accent); }
+.item p { margin: 6px 0 8px; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+.item .gate { font-size: 12.5px; color: var(--c-progress); margin: -2px 0 8px; }
+.item .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.item .row select { flex: 1; min-width: 150px; }
+.badge { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.badge.unlock { background: var(--accent-soft); color: var(--accent); }
+.badge img { width: 9px; height: 12px; image-rendering: pixelated; }
+.chip { font-size: 12px; padding: 1px 9px; border-radius: 99px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; border: 1px solid currentColor; }
+.s-ready { color: var(--c-ready); } .s-waiting { color: var(--c-waiting); } .s-in_progress { color: var(--c-progress); }
+.s-review { color: var(--c-review); } .s-done { color: var(--c-done); } .s-blocked { color: var(--c-blocked); } .s-paused { color: var(--c-paused); }
+.bg-ready { background: var(--c-ready); } .bg-waiting { background: var(--c-waiting); } .bg-in_progress { background: var(--c-progress); }
+.bg-review { background: var(--c-review); } .bg-done { background: var(--c-done); } .bg-blocked { background: var(--c-blocked); } .bg-paused { background: var(--c-paused); }
+.pausebox { border-left: 3px solid var(--c-paused); padding: 4px 8px; margin: 4px 0 8px; font-size: 12px; color: var(--c-paused); }
+.bg-working { background: var(--c-working); } .bg-idle { background: var(--c-idle); } .bg-asleep { background: var(--c-asleep); }
+.bg-offline, .bg-resting { background: var(--c-offline); } .bg-wait { background: var(--c-progress); }
+.who { font-size: 12.5px; color: var(--muted); }
+.who b { color: var(--text); font-weight: 600; }
+
+/* mail */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.filters button { border-radius: 99px; padding: 3px 11px; font-size: 12.5px; }
+.filters button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mail { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.msg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--panel); }
+.msg.open { border-left: 4px solid var(--c-progress); }
+.msg.unread { box-shadow: 0 0 0 2px var(--accent-soft); }
+.msg.done { opacity: .62; }
+#mailSearchRes[hidden], #mailList[hidden], #mailFilters[hidden], #mailBar[hidden], #closingBox[hidden] { display: none; }
+.editcard { border: 1px solid var(--line); border-left: 3px solid #e0a53a; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.editcard pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; margin: 6px 0; max-height: 320px; overflow: auto; }
+.msearch { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin: 2px 0 8px; }
+.msearch input { flex: 1 1 260px; min-width: 0; }
+.msr { cursor: pointer; }
+.msr:hover, .msr.sel { border-color: var(--accent); }
+.msr .snip { font-size: 12.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.msr mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.msr .exact { font-size: 11.5px; font-weight: 600; color: var(--accent); }
+.msg.done:hover { opacity: 1; }
+.chip.c-new { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.chip.c-kept { background: transparent; color: var(--c-review); border: 1px solid var(--c-review); font-weight: 600; }
+.mailbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12px; }
+.mailbar .legend span { margin-right: 10px; }
+.msg .mh { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; }
+.msg .mh img { width: 12px; height: 16px; image-rendering: pixelated; }
+.msg .mh .subj { font-weight: 600; font-size: 13.5px; flex-basis: 100%; }
+.msg .body { white-space: pre-wrap; font-size: 13px; color: var(--muted); margin-top: 4px; max-height: 7.5em; overflow: hidden; cursor: pointer; }
+.msg .body.full { max-height: none; }
+.msg .acts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.msg .acts textarea { flex-basis: 100%; min-height: 60px; }
+/* 寫信：直向排列、內容框填滿視窗剩下的高度；欄寬用 minmax(0,1fr)，長的任務名稱不會把視窗撐出橫向捲軸 */
+.compose { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.compose .crow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.compose select, .compose input, .compose textarea { width: 100%; max-width: 100%; }
+.compose .cbody { flex: 1; min-height: 0; }
+.compose textarea { flex: 1; min-height: 160px; resize: none; font-size: 15px; line-height: 1.6; }
+.compose label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+@media (max-width: 600px) { .compose .crow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .compose .crow label:last-child { grid-column: 1 / -1; } }
+
+/* assets */
+.asset-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+@media (max-width: 900px) { .asset-top { grid-template-columns: 1fr; } }
+.asset-add { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.asset-add input { flex: 1 1 180px; }
+.src { font-size: 13px; padding: 6px 10px; background: var(--panel-2); border-radius: 8px; margin-bottom: 6px; word-break: break-all; }
+.src .who { display: block; }
+.asset-import { margin-bottom: 12px; font-size: 13px; }
+.asset-list { max-height: 460px; overflow: auto; }
+.asset-list thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.asset-import summary { cursor: pointer; color: var(--accent); }
+.asset-import textarea { width: 100%; min-height: 90px; margin: 8px 0; font: 12px Consolas, monospace; }
+.store { font-size: 11.5px; padding: 0 7px; border-radius: 99px; background: var(--panel-2); color: var(--c-progress); white-space: nowrap; }
+.asset-search { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.asset-search input { width: 100%; }
+.kindbar { display: flex; height: 6px; border-radius: 99px; overflow: hidden; min-width: 80px; background: var(--panel-2); }
+.lic-ok { color: var(--c-done); } .lic-no { color: var(--c-progress); }
+.tagchip { font-size: 11.5px; padding: 0 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-right: 3px; white-space: nowrap; }
+.items { font-size: 12.5px; margin-top: 10px; max-height: 360px; overflow-y: auto; border-top: 1px dashed var(--line); padding-top: 8px; }
+.items div { padding: 3px 0; border-bottom: 1px dashed var(--line); word-break: break-all; }
+.items .k { display: inline-block; min-width: 64px; color: var(--muted); }
+
+/* graph */
+.graph-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12.5px; }
+.graph-tools label { display: inline-flex; align-items: center; gap: 5px; margin-right: 10px; cursor: pointer; }
+.graph-tools #gZoom { min-width: 58px; }
+.graph-tools .hint { color: var(--muted); margin-left: auto; }
+.graph-view { position: relative; overflow: hidden; touch-action: pan-y; border: 1px dashed var(--line); border-radius: 10px; cursor: grab; user-select: none; }
+.graph-view.panning, .graph-view.panning svg .node { cursor: grabbing; }
+.graph-view svg { display: block; width: 100%; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font: 12.5px "Segoe UI", "Microsoft JhengHei", sans-serif; color: var(--muted); margin-left: auto; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+svg .col-label { fill: var(--muted); font-size: 12px; }
+svg .edge { fill: none; stroke: var(--line); stroke-width: 1.6; transition: opacity .15s; }
+svg .edge.done { stroke: var(--c-done); opacity: .55; }
+svg .edge.hl { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+svg .node { cursor: pointer; transition: opacity .15s; }
+svg .node rect.box { fill: var(--node-bg); stroke: var(--line); stroke-width: 1.4; }
+svg .node text { fill: var(--text); font-size: 13px; }
+svg .node text.id { font-weight: 700; font-size: 12px; }
+svg .node text.sub { fill: var(--muted); font-size: 11.5px; }
+svg .node.ready rect.box { stroke: var(--c-ready); stroke-width: 2.2; }
+svg .node.sel rect.box { stroke: var(--accent); stroke-width: 3; }
+svg .node:hover rect.box { stroke: var(--accent); }
+svg.hovering .node.dim, svg.hovering .edge.dim { opacity: .18; }
+svg .node.ready .pulse { animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 0; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { svg .node.ready .pulse { animation: none; opacity: .2; } }
+
+/* table / history */
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--panel-2); }
+td.desc { white-space: normal; color: var(--muted); min-width: 220px; }
+.hist { font-size: 12.5px; max-height: 300px; overflow-y: auto; }
+.hist div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.hist time { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+
+/* drawer */
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); background: var(--panel); border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgba(0,0,0,.14); transform: translateX(105%); transition: transform .2s; z-index: 20; display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.drawer .dh { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.drawer .dh h3 { margin: 0; font: 17px var(--pixel); flex: 1; }
+.drawer .db { padding: 14px 16px; overflow-y: auto; flex: 1; }
+.field { margin-bottom: 14px; }
+.field > label, .field > .lab { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.field .val { font-size: 13.5px; white-space: pre-wrap; }
+.field textarea { width: 100%; min-height: 110px; resize: vertical; }
+.field .inline { display: flex; gap: 6px; }
+.field.inline { display: flex; gap: 8px; } .field.inline > div { flex: 1; } .field.inline select, .field.inline input { width: 100%; }
+.deplist { display: flex; flex-wrap: wrap; gap: 6px; }
+.deplist .chip { cursor: pointer; }
+.chip.prov { color: #b7791f; border-style: dashed; }
+.provbox { border: 1px dashed #b7791f; border-radius: 8px; padding: 8px 10px; background: color-mix(in srgb, #b7791f 10%, transparent); }
+.provbox ul { margin: 4px 0 6px 18px; padding: 0; }
+.stat.provstat { cursor: pointer; border-color: #b7791f; }
+.provnav { display: flex; gap: 4px; margin-top: 4px; }
+.check { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 13.5px; }
+.check input { margin-top: 4px; }
+.gatebox { border-left: 3px solid var(--c-progress); background: var(--panel-2); padding: 6px 10px; border-radius: 0 8px 8px 0; font-size: 13px; }
+.avatar-lg { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.avatar-lg img { width: 72px; height: 96px; image-rendering: pixelated; background: var(--panel-2); border-radius: 10px; padding: 6px; }
+code.cmd { display: block; background: var(--panel-2); padding: 6px 9px; border-radius: 6px; font: 12.5px Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+ul.duties { margin: 0; padding-left: 18px; font-size: 13.5px; }
+
+/* modal & toast */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--panel); border-radius: 12px; width: min(760px, 100%); max-height: 90vh; display: flex; flex-direction: column; border: 1px solid var(--line); }
+.modal .mh2 { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.modal .mh2 h3 { margin: 0; font-size: 16px; flex: 1; }
+.modal textarea { margin: 12px 16px; flex: 1; min-height: 50vh; font: 12.5px/1.55 Consolas, "Cascadia Mono", monospace; resize: none; }
+.modal .mf { padding: 0 16px 12px; display: flex; gap: 8px; justify-content: flex-end; color: var(--muted); font-size: 12.5px; align-items: center; }
+.modal .mf span { flex: 1; }
+.modal.wide { width: min(1100px, 100%); height: 90vh; }
+.vidmodal { height: auto !important; }
+.vidbody { padding: 12px 16px; overflow-y: auto; }
+.vidbody video { width: 100%; max-height: 62vh; background: #000; border-radius: 8px; display: block; }
+.vidbody a { color: var(--accent); }
+.vidbody pre { white-space: pre-wrap; font: 12px/1.5 Consolas, "Cascadia Mono", monospace; background: var(--panel-2); padding: 8px 10px; border-radius: 8px; max-height: 30vh; overflow: auto; }
+.vid { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 8px 10px; background: var(--panel-2); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+.vid:hover { outline: 1px solid var(--accent); }
+.vid .vi { font-size: 22px; line-height: 1; }
+.vid .vt { flex: 1; min-width: 0; word-break: break-word; }
+.vid .vt b { display: block; }
+a.tc { color: var(--accent); text-decoration: none; border-bottom: 1px dashed currentColor; white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+a.tc:hover { border-bottom-style: solid; }
+.tcrow { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; margin: -2px 0 8px 10px; }
+.tclist { font-size: 13px; margin-top: 6px; }
+.tclist > div { padding: 2px 0; word-break: break-word; }
+.tcmarks { margin: 8px 0; font-size: 13px; max-height: 26vh; overflow-y: auto; }
+.tcmarks > div { padding: 3px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
+.tcmarks > div.over { opacity: .45; }
+.tcmarks .src { color: var(--muted); font-size: 11.5px; }
+.vgroup { font: 14px var(--pixel); margin: 12px 0 6px; }
+.vid.trial { opacity: .65; border: 1px dashed var(--accent); }
+.vtag { display: inline-block; font-size: 12px; padding: 0 6px; margin: 2px 4px 2px 0; border: 1px solid currentColor; border-radius: 6px; }
+.vtag.trial { font-weight: bold; }
+.msgview { padding: 12px 16px; overflow: auto; flex: 1; }
+.msgview .mv { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel-2); }
+.msgview .mv.cur { border-color: var(--accent); }
+.msgview .mvh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.msgview .mvh img { width: 28px; height: 28px; image-rendering: pixelated; }
+.msgview .mvb { white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.7; }
+#modalText[hidden], #modalMd[hidden] { display: none; }
+.modal-md { margin: 12px 16px; flex: 1; min-height: 50vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 14px; line-height: 1.65; }
+.md { white-space: normal; word-break: break-word; }
+.msg .body.md { line-height: 1.5; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: .38em 0; }
+.md h1, .md h2, .md h3, .md h4 { margin: .55em 0 .25em; color: var(--text); font-weight: 700; line-height: 1.35; }
+.md h1 { font-size: 1.25em; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.md h2 { font-size: 1.15em; }
+.md h3 { font-size: 1.07em; }
+.md h4 { font-size: 1em; }
+.md.md :is(h1, h2, h3, h4) { font-family: inherit; letter-spacing: normal; display: block; gap: 0; flex-wrap: nowrap; line-height: 1.35; font-weight: 700; margin: .55em 0 .25em; }
+.md.md h1 { font-size: 1.25em; } .md.md h2 { font-size: 1.15em; } .md.md h3 { font-size: 1.07em; } .md.md h4 { font-size: 1em; }
+.md strong { color: var(--text); font-weight: 700; }
+.md ul, .md ol { margin: .32em 0; padding-left: 1.45em; }
+.md li { margin: .14em 0; }
+.md blockquote { margin: .42em 0; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--panel-2); color: var(--muted); border-radius: 0 6px 6px 0; }
+.md code { font: .9em/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--panel-2); padding: 1px 4px; border-radius: 4px; border: 1px solid var(--line); color: var(--text); overflow-wrap: anywhere; }
+.md pre { margin: .45em 0; padding: 8px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; max-width: 100%; white-space: pre; font: 12.5px/1.5 Consolas, "Cascadia Mono", ui-monospace, monospace; color: var(--text); }
+.md pre code { padding: 0; border: 0; background: transparent; font-size: inherit; overflow-wrap: normal; }
+.msgview .mv .md code, .msgview .mv .md pre, .msgview .mv .md blockquote, .msgview .mv .md th { background: var(--panel); }
+.msgview .mv .md pre code { background: transparent; }
+.md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: .6em 0; }
+.md .md-table { overflow-x: auto; max-width: 100%; margin: .45em 0; }
+.md table { width: auto; min-width: 0; border-collapse: collapse; font-size: .95em; }
+.md th, .md td { border: 1px solid var(--line); padding: 4px 8px; white-space: normal; text-align: left; }
+.md th { background: var(--panel-2); color: var(--text); font-weight: 600; }
+.md tbody tr { cursor: inherit; }
+.md tbody tr:hover { background: transparent; }
+.md input[type="checkbox"] { vertical-align: middle; margin-right: 4px; pointer-events: none; }
+.msgview textarea { width: 100%; min-height: 120px; font-size: 14px; margin: 6px 0; }
+.closing { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: var(--panel-2); font-size: 13.5px; }
+.closing ul { margin: 6px 0; padding-left: 20px; }
+.closing-body[hidden] { display: none; }
+.msg .subj { cursor: pointer; }
+.imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.imgs img { display: block; max-width: 180px; max-height: 120px; border-radius: 6px; border: 1px solid var(--line); object-fit: cover; background: var(--panel-2); }
+.msgview .imgs img { max-width: 100%; max-height: 480px; object-fit: contain; }
+.atts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.atts:empty { display: none; }
+.att { position: relative; }
+.att img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.att button { position: absolute; top: -7px; right: -7px; padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 9px; }
+.att.up img { opacity: .4; }
+.drag { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.mail-first .filters button.hot:not(.on) { font-weight: 700; color: var(--c-blocked, #c0412f); }
+.mail-first { margin-top: 14px; }
+/* 寫信：平常收成右下角的按鈕，按按鈕或點小人時浮出。z-index 比抽屜高，抽屜開著時往左讓開 */
+.compose-fab { position: fixed; right: 18px; bottom: 18px; z-index: 24; padding: 10px 16px; border-radius: 99px; font: 14px var(--pixel);
+  background: var(--accent); color: #fff; border: none; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
+.compose-fab .draft { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: rgba(255,255,255,.25); font-size: 11px; }
+.compose-pop { position: fixed; right: 18px; bottom: 18px; z-index: 25; width: min(860px, calc(100vw - 36px)); height: min(820px, calc(100vh - 36px));
+  display: flex; flex-direction: column; overflow: hidden auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 32px rgba(0,0,0,.35); padding: 12px 14px; }
+.compose-pop[hidden], .compose-fab[hidden], .compose-fab .draft[hidden] { display: none; }
+.compose-pop .ch { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.compose-pop .ch h2 { margin: 0; flex: 1; }
+@media (min-width: 1100px) { body.drawer-open .compose-pop { right: 498px; width: min(860px, calc(100vw - 516px)); } }
+@media (max-width: 700px) {  /* 手機：從底部滑出、幾乎全螢幕的面板 */
+  .compose-pop { left: 0; right: 0; bottom: 0; width: auto; height: 92vh; height: 92dvh; border-radius: 12px 12px 0 0; padding: 10px; }
+  .compose textarea { min-height: 120px; }
+  .compose-fab { right: 12px; bottom: 12px; }
+}
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px;
+  border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; max-width: calc(100vw - 32px); }
+#toast.show { opacity: .95; }
+.welcome { text-align: center; padding: 60px 16px; color: var(--muted); }
+.welcome code { background: var(--panel-2); padding: 2px 6px; border-radius: 4px; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TaskHub 小屋</h1>
+    <span class="proj" id="projName"></span>
+    <div class="tsearch"><input id="tSearch" type="search" autocomplete="off" placeholder="🔍 搜尋任務：代號或關鍵字（按 /）" aria-label="搜尋任務">
+      <div class="tsres" id="tSearchRes" hidden></div></div>
+    <span class="spacer"></span>
+    <span class="conn" id="usageChip" hidden title="帳號的 Claude 用量（成員視窗的狀態列回報；到安全線會自動提醒成員寫交接、收工）"></span>
+    <span class="conn" id="gemChip" hidden></span>
+    <span class="conn" id="conn">連線中…</span>
+    <button class="small" id="btnClosing" title="請醒著的 agent 收尾、更新交接文件後停下">🌙 收工</button>
+    <button class="small" id="btnMobile" hidden>📱 手機</button>
+    <button class="small" id="btnTheme" title="切換深淺色">◐</button>
+    <button class="small" id="btnExport">匯出任務</button>
+    <button class="small" id="btnImport">匯入任務</button>
+    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+  </header>
+
+  <div id="welcome" class="card welcome" hidden>
+    <h2 style="justify-content:center">小屋還沒開門</h2>
+    <p>請在 TaskHub 資料夾雙擊 <code>TaskHub.bat</code>，選擇「開啟小屋面板」。</p>
+  </div>
+
+  <div id="main" hidden>
+    <section class="card house">
+      <div class="scene-wrap">
+        <canvas id="scene" width="400" height="200" aria-label="小屋：每個角色的像素小人與目前狀態"></canvas>
+        <div id="overlay"></div>
+      </div>
+      <div class="roster" id="roster"></div>
+    </section>
+
+    <div class="mail-first">
+      <section class="card">
+        <h2>信件 <span class="count" id="mailCount"></span><button class="small" id="btnPrune" hidden style="margin-left:auto">🧹 清理過時信件</button></h2>
+        <div class="msearch"><input id="mailSearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="🔍 搜尋信件：編號（590）或關鍵字（主旨、內文、寄件人、收件人）" aria-label="搜尋信件">
+          <span class="who" id="mailSearchInfo"></span></div>
+        <div class="filters" id="mailFilters"></div>
+        <div class="mailbar" id="mailBar"></div>
+        <div id="editBox"></div>
+        <div id="closingBox"></div>
+        <div class="mail" id="mailSearchRes" hidden></div>
+        <div class="mail" id="mailList"></div>
+      </section>
+    </div>
+
+    <!-- 寫信：平常收起來，按右下角按鈕或點小屋裡的小人／成員卡時跳出；關掉只是收起來，草稿與附圖都留著 -->
+    <button class="compose-fab" id="composeFab" type="button" title="寫信給小屋（草稿會保留）">✉ 寫信<span class="draft" id="composeDraft" hidden>草稿</span></button>
+    <section class="compose-pop" id="composePop" hidden aria-label="寫信給小屋">
+        <div class="ch"><h2>寫信給小屋</h2><button class="small" type="button" id="composeClose" title="收起來（草稿會保留，Esc 也可以）">✕ 收起</button></div>
+        <form class="compose" id="compose">
+          <div class="crow">
+          <label>收件人<select id="cTo" onchange="renderDozeHint()"></select></label>
+          <label>類型<select id="cType">
+            <option value="request">請求</option><option value="question">提問</option><option value="info">資訊</option>
+            <option value="handoff">交接</option><option value="blocker">受阻</option></select></label>
+          <label>相關任務<select id="cTask"></select></label>
+          </div>
+          <label class="full">主旨<input id="cSubject" required maxlength="200" placeholder="一句話說明這封信的目的"></label>
+          <label class="full cbody">內容<textarea id="cBody" placeholder="需要對方做什麼、背景、期限…（可以直接 Ctrl+V 貼上截圖，或把圖片拖進來）"></textarea></label>
+          <div class="full cto-doze" id="cToDoze" hidden></div>
+          <div class="full atts" id="att-compose"></div>
+          <div class="full" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="small" type="button" data-att-pick="compose">📎 附加圖片</button>
+            <span class="who" style="flex:1">agent 會在下一次動作、或待命中幾秒內收到；附圖他們也看得到。<br>要授權的操作（錄影、操作桌面、刪除等被權限檢查擋下的），請到該成員的對話直接說；信件不算授權。</span>
+            <button class="primary" type="submit">寄出</button>
+          </div>
+        </form>
+    </section>
+
+    <div class="stats" id="stats"></div>
+    <div class="crit" id="crit"></div>
+
+    <div class="grid2">
+      <section class="card"><h2>可分派 <span class="count" id="readyCount"></span></h2><div class="list" id="readyList"></div></section>
+      <section class="card"><h2>進行中與待驗收 <span class="count" id="activeCount"></span></h2><div class="list" id="activeList"></div></section>
+    </div>
+
+
+
+    <section class="card" style="margin-top:14px">
+      <h2>任務依賴圖 <span class="count">滑鼠移到節點上可看上下游，點擊查看詳情</span><span class="legend" id="legend"></span></h2>
+      <div class="graph-tools">
+        <label><input type="checkbox" id="gHide"> 隱藏已完成<span class="legend" id="gHidden" style="margin:0"></span></label>
+        <button class="small" id="gOut" title="縮小">－</button>
+        <button class="small" id="gZoom" title="回到 100%、最左上角">100%</button>
+        <button class="small" id="gIn" title="放大">＋</button>
+        <button class="small" id="gFit" title="縮放到整張圖都看得到">全覽</button>
+        <span class="hint">滾輪：縮放・按住中鍵拖曳（或拖空白處）：移動</span>
+      </div>
+      <div class="graph-view" id="graph"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>變更紀錄</h2>
+      <div class="hist" id="history" style="max-height:260px;overflow-y:auto"></div>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>全部任務<input id="tableQ" type="search" autocomplete="off" placeholder="篩選：代號或關鍵字" style="margin-left:auto;max-width:220px;font-size:13px"></h2>
+      <div class="filters" id="taskFilters"></div>
+      <div class="table-scroll" id="table"></div>
+    </section>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="詳情"></aside>
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="mh2"><h3 id="modalTitle">任務單</h3><button class="small" id="modalRawBtn" hidden>原文</button><button class="small" id="modalClose">關閉</button></div>
+    <textarea id="modalText" readonly></textarea>
+    <div class="md modal-md" id="modalMd" hidden></div>
+    <div class="mf"><span id="modalNote"></span><button class="primary" id="modalCopy">複製</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="msgBg">
+  <div class="modal wide" role="dialog" aria-modal="true">
+    <div class="mh2"><h3 id="msgTitle">信件</h3><button class="small" id="msgClose">關閉</button></div>
+    <div class="msgview" id="msgView"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<input type="file" id="attFile" accept="image/*" multiple hidden>
+
+<script>
+(() => {
+"use strict";
+
+/* =================================================================== 常數 */
+const VIEW_LABEL = { ready: "可分派", waiting: "等待依賴", in_progress: "進行中", review: "待驗收", done: "已完成", blocked: "受阻", paused: "⏸ 暫停" };
+const STATUS_OPTIONS = ["todo", "in_progress", "review", "done", "blocked", "paused"];
+const STATUS_LABEL = { todo: "未開始", in_progress: "進行中", review: "待驗收", done: "已完成", blocked: "受阻", paused: "⏸ 暫停" };
+//：暫停（刻意等別的事，不是卡住）的原因與恢復條件
+const pauseText = (t) => { const p = t.pause || {}; return [p.reason, p.until ? `恢復條件：${p.until}` : ""].filter(Boolean).join("；"); };
+const pauseBox = (t) => t.status === "paused" ? `<div class="pausebox">⏸ 暫停${pauseText(t) ? `：${esc(pauseText(t))}` : ""}${t.pause?.by ? `（${esc(nickOf(t.pause.by))}・${fmtTime(t.pause.at)}）` : ""}</div>` : "";
+const AGENT_LABEL = { working: "工作中", idle: "待命中", waiting: "等回覆", blocked: "受阻", asleep: "休息中", limited: "⛔ 用量上限", resting: "休息中" };
+const AGENT_DOT = { working: "working", idle: "idle", waiting: "wait", blocked: "blocked", asleep: "asleep", limited: "blocked", resting: "resting" };
+const AGENT_COLOR = { working: "#5cc47f", idle: "#6ea8ec", waiting: "#f0a83a", blocked: "#f06b6b", asleep: "#a99ad0", limited: "#f06b6b", resting: "#c9b79a" };
+const TYPE_LABEL = { info: "資訊", question: "提問", request: "請求", handoff: "交接", blocker: "受阻" };
+const NEEDS_REPLY = new Set(["question", "request", "handoff", "blocker"]);
+const THEME_KEY = "taskhub.theme";
+
+let S = null, DB = null, ETAG = null, SIG = null, CTX = null;
+let SELECTED = null;           // {kind:"task"|"agent"|"role", id}
+let TASK_FILTER = "all", MAIL_FILTER = "me";
+let saving = false, firstLoad = true, lastMsgId = 0;
+const expanded = new Set();
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function safeUrl(raw) {
+  const s = String(raw ?? "").trim();
+  if (!s || /[\x00-\x1f\x7f\s"'<>`]/.test(s)) return "";
+  try {
+    const u = new URL(s);
+    return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
+  } catch { return ""; }
+}
+function fmtMdText(raw) {
+  let s = esc(raw);
+  s = s.replace(/\*\*\*([^\s*](?:[^\n]*?[^\s*])?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  s = s.replace(/\*\*([^\s*](?:[^\n]*?[^\s*])?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*])\*([^\s*](?:[^\n*]*?[^\s*])?)\*(?!\*)/g, "$1<em>$2</em>");
+  s = s.replace(/~~([^\s~](?:[^\n]*?[^\s~])?)~~/g, "<del>$1</del>");
+  return s;
+}
+function mdInline(src) {
+  let s = String(src ?? "").replace(/\0/g, "");
+  const codes = [], links = [];
+  s = s.replace(/``([^\n]+?)``|`([^`\n]+?)`/g, (_, d, g) => {
+    const id = codes.length;
+    codes.push(`<code>${esc(d ?? g)}</code>`);
+    return `\x00C${id}\x00`;
+  });
+  s = s.replace(/(!?)\[([^\]\n]+)\]\(((?:[^\s()<>]+|\([^\s()<>]*\))+)\)/g, (full, bang, label, rawUrl) => {
+    const href = safeUrl(rawUrl);
+    if (!href) return full;
+    const id = links.length;
+    links.push(`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${(bang ? "🖼 " : "") + fmtMdText(label)}</a>`);
+    return `\x00L${id}\x00`;
+  });
+  s = fmtMdText(s);
+  s = s.replace(/\x00L(\d+)\x00/g, (_, i) => links[+i]);
+  s = s.replace(/\x00C(\d+)\x00/g, (_, i) => codes[+i]);
+  return s;
+}
+function splitTableRow(line) {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const cells = [];
+  let cur = "", inCode = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "`") { inCode = !inCode; cur += ch; }
+    else if (!inCode && ch === "\\" && s[i + 1] === "|") { cur += "|"; i++; }
+    else if (!inCode && ch === "|") { cells.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+function isTableSep(line) {
+  if (!line || !line.includes("|")) return false;
+  const cols = splitTableRow(line);
+  return cols.length >= 1 && cols.every((c) => /^:?-{2,}:?$/.test(c));
+}
+const mdListMatch = (line) => line.match(/^(\s*)(?:([-*+])|(\d+)\.)\s+(.*)$/);
+function mdBlockStart(lines, i) {
+  const l = lines[i];
+  if (/^\s*```/.test(l) || /^\s{0,3}#{1,4}\s+/.test(l) || /^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/.test(l)
+    || /^\s{0,3}>\s?/.test(l) || mdListMatch(l)) return true;
+  return i + 1 < lines.length && l.includes("|") && isTableSep(lines[i + 1]);
+}
+function renderMdBlocks(lines) {
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    const fm = line.match(/^(\s*)```(.*)$/);
+    if (fm) {
+      const ind = fm[1], lang = (fm[2].trim().split(/\s+/)[0] || "").replace(/[^a-zA-Z0-9_+-]/g, ""), code = [];
+      i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        const cl = lines[i];
+        code.push(ind && cl.startsWith(ind) ? cl.slice(ind.length) : cl);
+        i++;
+      }
+      if (i < lines.length) i++;
+      out.push(`<pre><code${lang ? ` class="lang-${lang}"` : ""}>${esc(code.join("\n"))}</code></pre>`);
+      continue;
+    }
+    const hm = line.match(/^\s{0,3}(#{1,4})\s+(.+)$/);
+    if (hm) { out.push(`<h${hm[1].length}>${mdInline(hm[2].trim())}</h${hm[1].length}>`); i++; continue; }
+    if (/^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    if (i + 1 < lines.length && line.includes("|") && isTableSep(lines[i + 1])) {
+      const heads = splitTableRow(line);
+      const aligns = splitTableRow(lines[i + 1]).map((c) => c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : "");
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|") && !/^\s*```/.test(lines[i]) && !/^\s{0,3}#{1,4}\s+/.test(lines[i])) {
+        rows.push(splitTableRow(lines[i]));
+        i++;
+      }
+      const ths = heads.map((h, k) => `<th${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${mdInline(h)}</th>`).join("");
+      const trs = rows.map((r) => `<tr>${heads.map((_, k) => `<td${aligns[k] ? ` style="text-align:${aligns[k]}"` : ""}>${mdInline(r[k] ?? "")}</td>`).join("")}</tr>`).join("");
+      out.push(`<div class="md-table"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`);
+      continue;
+    }
+    if (/^\s{0,3}>\s?/.test(line)) {
+      const q = [];
+      while (i < lines.length) {
+        const qm = lines[i].match(/^\s{0,3}>\s?(.*)$/);
+        if (!qm) break;
+        q.push(qm[1]);
+        i++;
+      }
+      out.push(`<blockquote>${renderMdBlocks(q)}</blockquote>`);
+      continue;
+    }
+    const lm = mdListMatch(line);
+    if (lm) {
+      const base = lm[1].length, ordered = !!lm[3], start = ordered ? +lm[3] : 1;
+      const tag = ordered ? "ol" : "ul", items = [];
+      while (i < lines.length) {
+        const cur = mdListMatch(lines[i]);
+        if (!cur || cur[1].length > base + 1 || !!cur[3] !== ordered) break;
+        let head = cur[4];
+        i++;
+        const sub = [];
+        let inFence = false;
+        while (i < lines.length) {
+          const nxt = lines[i];
+          if (!nxt.trim()) {
+            let k = i + 1;
+            while (k < lines.length && !lines[k].trim()) k++;
+            if (k >= lines.length) { i = k; break; }
+            const kn = lines[k], kl = mdListMatch(kn);
+            if (inFence || (!kl && kn.match(/^(\s*)/)[1].length > base) || (kl && kl[1].length > base + 1)) {
+              sub.push(""); i++; continue;
+            }
+            i = k; break;
+          }
+          if (inFence) {
+            sub.push(nxt);
+            if (/^\s*```\s*$/.test(nxt)) inFence = false;
+            i++; continue;
+          }
+          const nl = mdListMatch(nxt), ind = nxt.match(/^(\s*)/)[1].length;
+          if (nl && ind <= base + 1) break;
+          if (!nl && ind <= base) break;
+          if (/^\s*```/.test(nxt)) inFence = true;
+          sub.push(nxt);
+          i++;
+        }
+        let cb = "";
+        const tm = head.match(/^\[([ xX])\]\s+(.*)$/);
+        if (tm) { cb = `<input type="checkbox" disabled${tm[1] !== " " ? " checked" : ""}>`; head = tm[2]; }
+        let bodyHtml = cb + mdInline(head);
+        if (sub.length) {
+          const nonBlank = sub.filter((x) => x.trim());
+          const minInd = nonBlank.length ? Math.min(...nonBlank.map((x) => x.match(/^(\s*)/)[1].length)) : 0;
+          const norm = sub.map((x) => x.trim() ? x.slice(minInd) : "");
+          let c = 0;
+          while (c < norm.length && norm[c].trim() && !mdBlockStart(norm, c)) {
+            bodyHtml += "<br>" + mdInline(norm[c].trim());
+            c++;
+          }
+          if (c < norm.length) bodyHtml += renderMdBlocks(norm.slice(c));
+        }
+        items.push(`<li>${bodyHtml}</li>`);
+      }
+      out.push(`<${tag}${ordered && Number.isSafeInteger(start) && start !== 1 ? ` start="${start}"` : ""}>${items.join("")}</${tag}>`);
+      continue;
+    }
+    const p = [];
+    do { p.push(lines[i++]); } while (i < lines.length && lines[i].trim() && !mdBlockStart(lines, i));
+    if (p.length) out.push(`<p>${p.map(mdInline).join("<br>")}</p>`);
+  }
+  return out.join("");
+}
+function renderMd(src) {
+  const s = String(src ?? "").replace(/\0/g, "").replace(/\r\n?/g, "\n");
+  return s.trim() ? renderMdBlocks(s.split("\n")) : "";
+}
+function mdPlain(src) {
+  let s = String(src ?? "").replace(/\r\n?/g, "\n");
+  s = s.replace(/^\s*```[\w.+-]*\s*$/gm, "");
+  s = s.replace(/``([^\n]+?)``|`([^`\n]+?)`/g, (_, d, g) => d ?? g);
+  s = s.replace(/!?\[([^\]\n]+)\]\(((?:[^\s()<>]+|\([^\s()<>]*\))+)\)/g, "$1");
+  s = s.replace(/^\s{0,3}#{1,6}\s+/gm, "");
+  s = s.replace(/^\s{0,3}>\s?/gm, "");
+  s = s.replace(/^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/gm, " ");
+  s = s.replace(/^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$/gm, " ");
+  s = s.replace(/\|/g, " ");
+  s = s.replace(/^\s*[-*+]\s+\[[ xX]\]\s+/gm, "");
+  s = s.replace(/^\s*[-*+]\s+/gm, "");
+  s = s.replace(/\*\*\*([^\s*](?:[^\n]*?[^\s*])?)\*\*\*/g, "$1");
+  s = s.replace(/\*\*([^\s*](?:[^\n]*?[^\s*])?)\*\*/g, "$1");
+  s = s.replace(/(^|[^*])\*([^\s*](?:[^\n*]*?[^\s*])?)\*(?!\*)/g, "$1$2");
+  s = s.replace(/~~([^\s~](?:[^\n]*?[^\s~])?)~~/g, "$1");
+  return s;
+}
+const fmtTime = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function toast(msg, ms = 2800) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms); }
+const dozeToast = (ok, ns) => ns.length && toast(`${ok}。⚠ ${dozeText(ns)}`, 9000);
+function setConn(ok) { const el = $("#conn"); el.textContent = ok ? "● 小屋營業中" : "● 伺服器離線"; el.className = "conn " + (ok ? "ok" : "warn"); }
+function safeSet(el, html) { if (el.contains(document.activeElement) && document.activeElement !== document.body) return; el.innerHTML = html; }
+
+/* =================================================================== 資料 */
+const roles = () => S.roles.roles || [];
+const roleById = (id) => roles().find((r) => r.id === id);
+const agents = () => S.team.agents || {};
+const agentNames = () => Object.keys(agents()).sort((a, b) => (agents()[a].joinedAt || "").localeCompare(agents()[b].joinedAt || ""));
+const agentsOfRole = (rid) => agentNames().filter((n) => agents()[n].role === rid);
+function whoLabel(n) {
+  if (n === "owner") return "屋主"; if (n === "taskhub") return "TaskHub"; if (n === "all") return "全體";
+  if (n && n.startsWith("@")) { const r = roleById(n.slice(1)); return "@" + (r ? r.title : n.slice(1)); }
+  return agents()[n] ? `${nickOf(n)}（${n}）` : n;
+}
+function addressed(m, name) {
+  if (m.from === name) return false;
+  if (m.to === name || m.to === "all") return true;
+  return m.to.startsWith("@") && agents()[name]?.role === m.to.slice(1);
+}
+const isOpen = (m) => NEEDS_REPLY.has(m.type) && !m.resolved;
+// 寄給屋主、屋主還沒按「已處理」的信（info 也算）；跟 hubcore.owner_pending 相同
+const ownerTodo = (m) => m.to === "owner" && m.from !== "owner" && !m.handledAt && (!NEEDS_REPLY.has(m.type) || !m.resolved);
+const ownerUnread = (m) => addressed(m, "owner") && !m.readBy.includes("owner");
+const ownerNeeds = (m) => ownerUnread(m) || ownerTodo(m) || (addressed(m, "owner") && isOpen(m));
+// 這次開面板時還沒讀的信：自動標成已讀後，仍顯示「新」直到重新整理，才分得出未讀和已讀
+const FRESH = new Set();
+// 信件狀態 chip：寄給屋主的信分 新／待處理／已處理；其他照舊（待回覆／已結案）
+function mailChip(m) {
+  if (m.to === "owner" && m.from !== "owner") {
+    const fresh = FRESH.has(m.id) || ownerUnread(m);
+    if (ownerTodo(m)) return `${fresh ? `<span class="chip c-new">新</span>` : ""}<span class="chip s-in_progress">${isOpen(m) ? "待回覆" : "待處理"}</span>`;
+    return `${fresh ? `<span class="chip c-new">新</span>` : ""}<span class="who">✔ ${m.handledAt ? "已處理" : `${esc(whoLabel(m.resolvedBy))} 已結案`}</span>`;
+  }
+  return isOpen(m) ? `<span class="chip s-in_progress">待回覆</span>` : m.resolvedBy && NEEDS_REPLY.has(m.type) ? `<span class="who">✔ ${esc(whoLabel(m.resolvedBy))} 已結案</span>` : "";
+}
+// 📌 留存：重要的信（路徑、設定、規範…）留著隨時找，不會被過時清理刪掉
+const keepButton = (m) => m.keptAt
+  ? `<button class="small" data-unkeep="${m.id}" title="${esc(`${whoLabel(m.keptBy || "owner")} 於 ${fmtTime(m.keptAt)} 留存；取消後會照一般規則清理`)}">📌 取消留存</button>`
+  : `<button class="small" data-keep="${m.id}" title="加到「📌 留存」分類，過時清理不會刪掉（連同整串往來）">📌 留存</button>`;
+const keptChip = (m) => m.keptAt ? `<span class="chip c-kept" title="已留存：不會被過時清理刪除">📌 留存</span>` : "";
+function handleButtons(m) {
+  if (m.to !== "owner" || m.from === "owner") return isOpen(m) ? `<button class="small" data-resolve="${m.id}">標記結案</button>` : "";
+  return ownerTodo(m) ? `<button class="small" data-handled="${m.id}" title="處理完了：不再算在待處理">✔ 已處理</button>`
+    : `<button class="small" data-unhandle="${m.id}" title="還要再處理：放回待處理">↩ 改回待處理</button>`;
+}
+
+// 有 Claude Code 視窗在跑、而且 20 分鐘內有動靜，才算「醒著」
+function isAwake(a) { return !!a && ["working", "idle", "asleep"].includes(a.state) && ((Date.now() - Date.parse(a.lastSeen || 0)) / 1000 < 1200 || gemLive(a)); }
+//：Gemini 用 agy 終端接手（沒有 hooks，lastSeen 只在他下 hub 指令時更新）：終端還活著就算醒著
+const gemLive = (a) => !!a?.operator && (S.gemLive || []).some((n) => agents()[n] === a);
+function agentView(name) {
+  const a = agents()[name];
+  if (DB.tasks.some((t) => t.assignee === name && t.status === "blocked") || S.messages.some((m) => m.from === name && m.type === "blocker" && !m.resolved)) return "blocked";
+  if (S.messages.some((m) => m.from === name && m.type === "question" && !m.resolved)) return "waiting";
+  if (!isAwake(a) || a.state === "asleep") return "resting";  // 休息＝沒有任何東西在跑、不消耗 token
+  if (a.state === "working" || pendingFor(name)) return "working";  // 手上有別人寄來、還沒結案的信，也算在工作
+  return "idle";                                                // idle＝視窗在背景等信（也不消耗 token）
+}
+const awakeNow = (name) => isAwake(agents()[name]) && agents()[name].state !== "asleep";
+// 視窗開著、但 Stop hook 已經等完（沒在等信）：信要等屋主到那個視窗打字才會送到（不看 lastSeen，可能已經開了好幾個小時）
+const dozing = (name) => ["asleep", "limited"].includes(agents()[name]?.state);
+// 碰到用量上限（StopFailure）：回傳「約 HH:MM 重置」或空字串；不是上限回傳 null
+function limitOf(name) {
+  const a = agents()[name]; if (a?.state !== "limited") return null;
+  const r = a.limit?.resetAt; if (!r || isNaN(Date.parse(r))) return "";
+  return `約 ${new Date(r).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false })} 重置`;
+}
+const limitLabel = (name) => { const l = limitOf(name); return l == null ? "" : `⛔ 用量上限${l ? `（${l}）` : ""}`; };
+function dozingFor(to) {
+  if (!to || to === "owner" || to === "taskhub") return [];
+  if (to === "all") return agentNames().filter(dozing);
+  if (to.startsWith("@")) { const ms = agentsOfRole(to.slice(1)); return ms.some(awakeNow) ? [] : ms.filter(dozing); }
+  return dozing(to) ? [to] : [];
+}
+function dozeText(ns) {
+  const lim = ns.filter((n) => limitOf(n) != null), dz = ns.filter((n) => limitOf(n) == null), out = [];
+  if (dz.length) out.push(`${dz.map((n) => `${nickOf(n)}（${n}）`).join("、")}的視窗開著但沒在等信，請到該視窗輸入任何訊息叫醒`);
+  lim.forEach((n) => out.push(`${nickOf(n)}（${n}）${limitLabel(n)}，重置後到他的視窗輸入「繼續」叫醒`));
+  return out.join("；");
+}
+const isDoze = (n) => dozing(n);  // 等回覆／受阻也可能是這種狀態：信一樣送不到
+// 孤兒 session（伺服器 procs()，只有用 TaskHub.bat 叫醒的成員才有記錄）：
+// lost＝終端機視窗已經關掉，但 Claude Code 還在跑（工具與 hooks 都會失敗）；dead＝程序已經結束，狀態卻還不是休息
+function orphanOf(n) {
+  const p = S.procs?.[n]; if (!p) return null;
+  if (p.kind === "lost") return "lost";
+  if (p.kind === "dead" && agents()[n] && agents()[n].state !== "resting") return "dead";
+  return null;
+}
+const ORPHAN_LABEL = { lost: "⚠ 視窗已關・程序還在", dead: "👻 程序已停止" };
+// 由非 Claude 的隊友（例如 Gemini）接手中：hub.py takeover／handback
+const operatorOf = (n) => agents()[n]?.operator?.by || "";
+//：等回覆分成「等屋主」與「等成員」（依還沒結案的提問寄給誰；兩種都有時以等屋主優先）
+function waitOn(n) {
+  const qs = S.messages.filter((m) => m.from === n && m.type === "question" && !m.resolved);
+  return { owner: qs.some((m) => m.to === "owner"), who: [...new Set(qs.filter((m) => m.to !== "owner").map((m) => m.to))] };
+}
+const whoName = (t) => t === "all" ? "全體" : t.startsWith("@") ? t : nickOf(t);
+function waitLabel(n) {
+  const w = waitOn(n);
+  return w.owner ? "等屋主回覆" : w.who.length ? `等成員回覆（${w.who.map(whoName).join("、")}）` : AGENT_LABEL.waiting;
+}
+const vLabel = (n, v) => v === "waiting" ? waitLabel(n) : AGENT_LABEL[v];
+const viewLabel = (n, v = agentView(n)) => baseViewLabel(n, v) + (deafOf(n) ? `・📪 沒在等信（${deafOf(n).mails.length} 封未讀）` : "") + (operatorOf(n) ? `・🔁 ${esc(operatorOf(n))} 接手` : "");
+//：卡在權限詢問（Claude 由 Notification hook、agy 由伺服器讀紀錄檔判斷）；deaf＝agy 終端開著但沒在等信、新信放很久
+const permOf = (n) => agents()[n]?.perm || null;
+const deafOf = (n) => !permOf(n) && agents()[n]?.deaf || null;
+const permSince = (p) => new Date(p.at).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+const permLabel = (n) => { const p = permOf(n); return `🔐 等你按權限（${esc(p.tool || "工具")}・${permSince(p)} 起）`; };
+function permHtml(n) {
+  const p = permOf(n);
+  if (p) {
+    const where = p.source === "agy" ? `電腦上標題「TaskHub ${esc(n)}」的 agy 終端` : `他的 Claude Code 視窗（或手機 Claude App 裡的「TaskHub ${esc(n)}」）`;
+    return `<div class="field"><div class="gatebox permbox">🔐 <b>停在權限詢問</b>：${esc(p.tool || "工具")}，${permSince(p)} 起。請到${where}按允許或拒絕${canFocus(n) && (p.source !== "agy" || focusGem(n)) ? "（按下面的「🖥 跳到終端機」就會帶到前面）" : ""}；按掉之前他不會繼續做事，小屋也不能代按。${p.message ? `<br><span class="who">${esc(p.message)}</span>` : ""}${p.shared ? `<br><span class="who">兩個 agy 終端寫同一個紀錄檔，可能認錯人，請看一下畫面。</span>` : ""}<br><span class="who">按完後最多半分鐘標示會消失。</span></div></div>`;
+  }
+  const d = deafOf(n);
+  return d ? `<div class="field"><div class="gatebox">📪 <b>agy 終端開著，但沒在等信</b>：${d.mails.map((i) => `#${i}`).join("、")} 放超過 5 分鐘沒讀。請到電腦上「TaskHub ${esc(n)}」的 agy 終端輸入任何訊息（例如「收信」）${canFocus(n) && focusGem(n) ? "；按下面的「🖥 跳到終端機」就會帶到前面" : ""}。</div></div>` : "";
+}
+const baseViewLabel = (n, v = agentView(n)) => orphanOf(n) ? ORPHAN_LABEL[orphanOf(n)] : permOf(n) ? permLabel(n) : limitOf(n) != null ? (v === "resting" ? limitLabel(n) : `${vLabel(n, v)}・${limitLabel(n)}`)
+  : !dozing(n) ? vLabel(n, v) : v === "resting" ? "💤 視窗開著・沒在等信" : `${vLabel(n, v)}・💤 視窗開著`;
+const viewDot = (n, v = agentView(n)) => orphanOf(n) === "lost" ? "blocked" : orphanOf(n) ? "asleep" : permOf(n) ? "blocked" : limitOf(n) != null ? "blocked" : dozing(n) && v === "resting" ? "asleep" : AGENT_DOT[v];
+function shortNick(rid, i = 0) {
+  const r = roleById(rid); const nick = r ? (r.nickname.split("・")[1] || r.nickname) : rid;
+  return r?.members?.[i] || (i ? nick + (i + 1) : nick);
+}
+// 成員的暱稱（roles.json 的 aliases：{成員名字: 暱稱}）；正式名稱仍是 nickOf
+const aliasOf = (name) => { const a = agents()[name]; return a ? roleById(a.role)?.aliases?.[nickOf(name)] || "" : ""; };
+const nickOf = (name) => { const a = agents()[name]; return a ? shortNick(a.role, agentsOfRole(a.role).indexOf(name)) : name; };
+const pendingFor = (name) => S.messages.filter((m) => addressed(m, name) && isOpen(m)).length;
+
+function derive() {
+  const M = new Map(DB.tasks.map((t) => [t.id, t]));
+  const kids = new Map(DB.tasks.map((t) => [t.id, []]));
+  for (const t of DB.tasks) for (const d of t.deps || []) if (kids.has(d)) kids.get(d).push(t.id);
+  const V = new Map();
+  for (const t of DB.tasks) V.set(t.id, t.status !== "todo" ? t.status : ((t.deps || []).every((d) => M.get(d)?.status === "done") ? "ready" : "waiting"));
+  const layer = new Map(), visiting = new Set();
+  const getLayer = (id) => {
+    if (layer.has(id)) return layer.get(id);
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const t = M.get(id), deps = (t?.deps || []).filter((d) => M.has(d));
+    const l = deps.length ? 1 + Math.max(...deps.map(getLayer)) : 0;
+    visiting.delete(id); layer.set(id, l); return l;
+  };
+  DB.tasks.forEach((t) => getLayer(t.id));
+  const closure = (id, edges) => { const out = new Set(), st = [...(edges(id) || [])]; while (st.length) { const x = st.pop(); if (out.has(x) || !M.has(x)) continue; out.add(x); st.push(...(edges(x) || [])); } return out; };
+  const down = new Map(), up = new Map();
+  for (const t of DB.tasks) { down.set(t.id, closure(t.id, (x) => kids.get(x))); up.set(t.id, closure(t.id, (x) => M.get(x)?.deps)); }
+  const rem = new Map();
+  const remLen = (id) => {
+    if (rem.has(id)) return rem.get(id);
+    rem.set(id, 0);
+    const t = M.get(id); if (!t || t.status === "done") return 0;
+    const v = 1 + Math.max(0, ...kids.get(id).map(remLen)); rem.set(id, v); return v;
+  };
+  DB.tasks.forEach((t) => remLen(t.id));
+  const crit = [];
+  let cur = DB.tasks.filter((t) => t.status !== "done").sort((a, b) => rem.get(b.id) - rem.get(a.id) || a.id.localeCompare(b.id))[0];
+  while (cur) {
+    crit.push(cur.id);
+    const need = rem.get(cur.id) - 1;
+    cur = need > 0 ? kids.get(cur.id).map((k) => M.get(k)).find((k) => k && k.status !== "done" && rem.get(k.id) === need) : null;
+  }
+  const unlockOpen = (id) => [...down.get(id)].filter((x) => M.get(x).status !== "done").length;
+  return { M, kids, V, layer, down, up, crit, unlockOpen };
+}
+
+/* =================================================================== 伺服器 */
+async function api(method, path, body, headers = {}) {
+  const r = await fetch(path, { method, cache: "no-store", headers: body ? { "Content-Type": "application/json", ...headers } : headers, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || r.status); e.status = r.status; throw e; }
+  return j;
+}
+function applyState(j) {
+  const newMsgs = j.messages.filter((m) => m.id > lastMsgId);
+  S = j; DB = j.tasks.data; ETAG = j.tasks.etag; SIG = j.sig;
+  for (const t of DB.tasks) { t.deps = t.deps || []; t.acceptance = t.acceptance || []; t.notes = t.notes || ""; t.assignee = t.assignee || ""; }
+  if (!firstLoad) newMsgs.forEach(launchMail);
+  lastMsgId = Math.max(lastMsgId, ...j.messages.map((m) => m.id), 0);
+  firstLoad = false;
+  render();
+}
+let BUILD = null, buildNotified = false;
+function newBuild() {
+  const typing = [...document.querySelectorAll("textarea, input")].some((el) => el.value && el.type !== "search" && el.id !== "aQuery" && el.offsetParent !== null && (el === document.activeElement || el.tagName === "TEXTAREA"));
+  if (!typing) return location.reload();
+  if (!buildNotified) { buildNotified = true; toast("小屋有新版本：打完字後重新整理頁面（F5）就會更新"); }
+}
+async function refresh(force = false) {
+  try {
+    const j = await api("GET", "/api/state");
+    setConn(true);
+    $("#welcome").hidden = true; $("#main").hidden = false;
+    if (BUILD && j.build && j.build !== BUILD) return newBuild();
+    BUILD = BUILD || j.build;
+    if (force || j.sig !== SIG) applyState(j);
+  } catch (e) {
+    if (e.status === 401) return location.replace("/");  // 裝置被撤銷：回到配對頁
+    setConn(false);
+    if (!S) { $("#welcome").hidden = false; $("#main").hidden = true; }
+  }
+}
+const isLocal = () => !!S?.client?.local;
+setInterval(() => { if (!document.hidden && !saving) refresh(); }, 3000);
+
+async function putTasks(log, fn) {
+  fn();
+  if (log) { DB.history = DB.history || []; DB.history.unshift({ at: new Date().toISOString(), text: log }); DB.history = DB.history.slice(0, 300); }
+  saving = true;
+  try { applyState(await api("PUT", "/api/tasks", DB, { "If-Match": ETAG })); }
+  catch (e) {
+    if (e.status === 409) toast("任務剛被 agent 更新，已重新載入，請重做剛才的操作");
+    else toast("儲存失敗：" + e.message);
+    await refresh(true);
+  } finally { saving = false; }
+}
+async function post(path, body, okMsg) {
+  try { applyState(await api("POST", path, body)); if (okMsg) toast(okMsg); return true; }
+  catch (e) { toast(e.message); return false; }
+}
+
+/* =================================================================== 動作 */
+async function wake(role, name, remote = true, force = false, claude = false) {
+  if (name && operatorOf(name) && !force) {
+    if (!confirm(`${nickOf(name)}（${name}）目前由 ${operatorOf(name)} 接手。\n要先收回（請 ${operatorOf(name)} 停手），再叫醒 Claude 嗎？\n確定前請先在 ${operatorOf(name)} 那邊叫他停下、更新交接文件。`)) return;
+    try { applyState(await api("POST", "/api/agents/handback", { name })); } catch (e) { return toast(e.message); }
+  }
+  try {
+    const j = await api("POST", "/api/agents/wake", { role, name: name || "", remote, force, claude });
+    applyState(j);
+    toast(j.via && j.via !== "Claude" ? `依角色設定交給 ${j.via} 接手「TaskHub ${j.woke}」（不開 Claude 視窗）`
+      : `已在電腦上開啟「TaskHub ${j.woke}」的視窗${remote ? "，手機 Claude App 也找得到他" : ""}`);
+  } catch (e) {
+    if (!force && /可能還開著/.test(e.message)) { if (confirm(e.message + "\n\n仍要叫醒嗎？")) return wake(role, name, remote, true, claude); return; }
+    toast(e.message);
+  }
+}
+function inClosing(n) {
+  const c = S.team.closing;
+  if (!c || (c.closed || []).includes(n)) return false;
+  if (!(c.agents || []).includes(n) && !(c.dozing || []).includes(n)) return false;
+  const cAt = Date.parse(c.at || 0);
+  if (!cAt || Date.now() - cAt > 12 * 3600 * 1000) return false;
+  const procAt = Date.parse(agents()[n]?.proc?.at || 0);
+  return !procAt || procAt <= cAt + 5000;
+}
+function isClosingReady(n) {
+  const a = agents()[n];
+  if (!a) return false;
+  return (Boolean(a.usagePause) || inClosing(n)) && ["idle", "asleep", "limited", "resting"].includes(a.state) && !(a.bg || []).length;
+}
+// 模型：角色預設＜任務指定＜成員設定（hub.py model）；改了下次開新對話才生效
+const MODEL_SRC = { member: "成員設定", role: "角色預設", default: "小屋預設" };
+function modelSrc(f) { return f && f.startsWith("task:") ? `任務 ${f.slice(5)} 指定` : MODEL_SRC[f] || f || ""; }
+function modelHtml(name) {
+  const m = (S.models || {})[name];
+  if (!m) return "";
+  const a = agents()[name] || {};
+  const live = a.proc?.model;
+  const opt = (list, cur, own) => [["default", "（預設）"], ...list.map((x) => [x, x])].map(([v, l]) =>
+    `<option value="${v}"${(own ? cur : "default") === v ? " selected" : ""}>${l}</option>`).join("");
+  return `<div class="field"><span class="lab">模型</span>
+    <div class="who">Claude：<b>${esc(m.claude)}</b>（${esc(modelSrc(m.claudeFrom))}）${live && live !== m.claudeId ? `・目前視窗是 ${esc(live)}，下次開新對話換成 ${esc(m.claudeId)}` : ""}<br>
+    Gemini：<b>${esc(m.gemini)}</b>（${esc(modelSrc(m.geminiFrom))}）${m.operator === "gemini" ? "・叫醒時預設交給 Gemini" : ""}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">
+      <label class="who">Claude <select data-model="claude" data-model-name="${esc(name)}">${opt(["sonnet", "opus"], a.model, !!a.model)}</select></label>
+      <label class="who">Gemini <select data-model="gemini" data-model-name="${esc(name)}">${opt(["flash_lite", "flash", "pro"], a.geminiModel, !!a.geminiModel)}</select></label>
+    </div><div class="who">（預設）＝照角色與任務設定。改了下次叫醒／換新對話才生效。</div></div>`;
+}
+document.addEventListener("change", async (e) => {
+  const el = e.target.closest("select[data-model]");
+  if (!el) return;
+  try {
+    const j = await api("POST", "/api/agents/model", { name: el.dataset.modelName, [el.dataset.model]: el.value });
+    applyState(j);
+    toast(j.done || "已更新模型");
+  } catch (err) { toast(err.message); }
+});
+// 交給 Gemini 接手／複製開工提示／收回（hub.py takeover／handback；這台電腦有 Antigravity 才顯示）
+async function takeoverAct(kind, name, force = false) {
+  const op = operatorOf(name) || "Gemini";
+  if (kind === "handback") {
+    if (!confirm(`收回 ${nickOf(name)}（${name}），${op} 停止接手？\n請先確認 ${op} 已經停手並更新交接文件；之後叫醒 Claude 會從交接文件接續。`)) return;
+    try { applyState(await api("POST", "/api/agents/handback", { name })); toast(`${name} 已收回，回到休息`); } catch (e) { toast(e.message); }
+    return;
+  }
+  if (kind === "restart") {
+    const live = gemLive(agents()[name]);
+    if (live && !confirm(`重開 ${nickOf(name)}（${name}）的 ${op}（agy）終端？\n會關掉目前的終端並接回原對話（若底下還有背景程序會拒絕）。`)) return;
+    try {
+      toast(`正在${live ? "重開" : "開啟"} ${name} 的 ${op} 終端…`, 4000);
+      const j = await api("POST", "/api/agents/gemini-restart", { name });
+      applyState(j);
+      toast(`${live ? "已重開" : "已開啟"} ${name} 的 ${op} 終端（${j.restart?.conv ? "接回原對話" : "新對話"}）`, 6000);
+    } catch (e) { toast(e.message); }
+    return;
+  }
+  const a = agents()[name], bg = a?.bg || [];
+  const note = isClosingReady(name) ? "\n他已收尾停下，交接後會自動關掉舊 Claude 終端。"
+    : bg.length ? `\n目前還有背景程序（${bg.join("、")}），背景程序結束後才會自動關掉舊終端。` : "";
+  if (kind === "takeover" && !force && !confirm(`把 ${nickOf(name)}（${name}）交給 ${op} 接手？\n接手期間他的信和任務由 ${op} 處理，信件會標「via ${op}」。\n會直接在 Antigravity 開一段新對話送入開工提示（開不成才請你複製貼上）。${note}`)) return;
+  try {
+    if (kind === "takeover") toast(`正在 Antigravity 開 ${op} 的對話…`, 4000);
+    const j = await api("POST", "/api/agents/takeover", { name, operator: op, force, open: kind === "takeover" });
+    applyState(j);
+    const closeInfo = j.closed ? "，並已關掉舊 Claude 終端" : j.bg?.length ? `（舊終端將在 ${j.bg.join("、")} 結束後自動關閉）` : "";
+    if (j.opened) { toast(`已在 Antigravity 開出「TaskHub ${name}」對話，${op} 會照開工提示接手${closeInfo}`, 7000); return; }
+    if (j.open_error) toast(`沒能自動開 Gemini 對話：${j.open_error}`, 8000);
+    let copied = false;
+    try { await navigator.clipboard.writeText(j.prompt); copied = true; } catch (_) { /* 非安全來源或沒有權限 */ }
+    if (copied) toast(`已複製開工提示：到 Antigravity 開新對話貼上，${op} 就會接手 ${name}${closeInfo}`, 7000);
+    else window.prompt(`請複製這段，到 Antigravity 開新對話貼上：`, j.prompt);
+  } catch (e) {
+    if (!force && /還開著/.test(e.message)) {
+      const msg = /背景程序/.test(e.message) ? e.message : e.message + "\n\n確定 Claude 視窗已經停下，仍要交給 " + op + " 嗎？";
+      if (confirm(msg)) return takeoverAct(kind, name, true);
+      return;
+    }
+    toast(e.message);
+  }
+}
+// 安全收工檢查＋安全關閉終端：檢查結果放在 SAFE（抽屜每次重畫都從這裡畫，不會被輪詢洗掉）
+const SAFE = {};
+const hasTerm = (n) => ["ok", "lost"].includes(S.procs?.[n]?.kind);
+function safeHtml(name) {
+  const s = SAFE[name];
+  const head = `<span class="lab">🔌 安全收工</span>`;
+  if (!s) return `<div class="field">${head}<div class="who">關掉終端前先檢查：回合是否已結束、底下有沒有背景程序（建置、測試等）、交接文件與信件。</div>
+    <div style="margin-top:6px"><button class="small" data-safe="check" data-safe-name="${esc(name)}">🔍 檢查能不能安全關閉</button></div></div>`;
+  if (s.loading) return `<div class="field">${head}<div class="who">檢查中…（列出程序約需幾秒）</div></div>`;
+  if (s.error) return `<div class="field">${head}<div class="who">檢查失敗：${esc(s.error)}</div><div style="margin-top:6px"><button class="small" data-safe="check" data-safe-name="${esc(name)}">🔍 再檢查一次</button></div></div>`;
+  const ago = Math.round((Date.now() - s.t) / 1000);
+  const rows = s.checks.map((c) => `<li>${c.ok ? "✅" : c.level === "block" ? "⛔" : "⚠️"} ${esc(c.text)}</li>`).join("");
+  const btn = !s.canClose ? `<span class="who">沒有小屋開的終端機視窗可以關。</span>`
+    : s.safe ? `<button class="primary" data-safe="close" data-safe-name="${esc(name)}">🔌 安全關閉終端</button>`
+    : !s.forceable ? `<button disabled title="背景程序結束前不能關">🔒 背景程序跑完才能關</button>`
+    : `<button class="danger" data-safe="force" data-safe-name="${esc(name)}" title="回合還沒結束：關掉會中斷他正在做的事">⚠ 仍要強制關閉</button>`;
+  return `<div class="field">${head}<div class="gatebox"><b>${s.safe ? "可以安全關閉" : s.canClose && !s.forceable ? "現在不能關" : "還不建議關"}</b>
+    <span class="who">（${ago < 5 ? "剛剛" : ago + " 秒前"}檢查${s.operator ? `；已由 ${esc(s.operator)} 接手，只關舊 Claude 終端` : ""}）</span>
+    <ul class="duties" style="margin:6px 0 0;list-style:none;padding-left:0">${rows}</ul></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${btn}<button class="small" data-safe="check" data-safe-name="${esc(name)}">🔍 重新檢查</button></div></div>`;
+}
+async function safeAct(kind, name) {
+  if (kind === "check") {
+    SAFE[name] = { loading: true }; render();
+    try { SAFE[name] = { ...(await api("POST", "/api/agents/safety", { name })), t: Date.now() }; }
+    catch (e) { SAFE[name] = { error: e.message }; }
+    return render();
+  }
+  const s = SAFE[name] || {};
+  const warn = (s.checks || []).filter((c) => !c.ok).map((c) => "・" + c.text).join("\n");
+  const force = kind === "force";
+  const msg = force ? `⚠ ${nickOf(name)}（${name}）的回合還沒結束！\n${warn}\n\n強制關閉會中斷他正在做的事（對話紀錄還在，之後可以開回來）。確定要關？`
+    : `關閉 ${nickOf(name)}（${name}）的終端機視窗？${warn ? "\n\n提醒：\n" + warn : ""}${s.operator ? `\n\n他由 ${s.operator} 接手中，只關舊的 Claude 終端，不影響 ${s.operator}。` : "\n\n關掉後他會回到休息，之後可以叫醒或開回來。"}`;
+  if (!confirm(msg)) return;
+  if (force && !confirm(`再確認一次：強制關閉 ${name}？`)) return;
+  try {
+    const j = await api("POST", "/api/agents/safeclose", { name, force });
+    delete SAFE[name];
+    applyState(j);
+    toast(`已關閉 ${name} 的終端${j.done?.length ? `（結束 ${j.done.join("、")}）` : ""}`);
+  } catch (e) { toast(e.message, 8000); delete SAFE[name]; safeAct("check", name); }
+}
+// Gemini 接手中的成員收工並轉回 Claude
+function returnHtml(name) {
+  const g = agents()[name]?.geminiReturn; if (!g) return "";
+  const bg = agents()[name].bg || [];
+  const step = operatorOf(name) ? `等 ${esc(g.by || operatorOf(name))} 收尾並 handback（#${g.msg}）`
+    : bg.length ? `已交還，agy 終端還有背景程序（${esc(bg.join("、"))}），跑完才關` : "已交還，正在關 agy 終端、叫醒 Claude…";
+  return `<div class="field"><div class="gatebox">↩ <b>收工轉回 Claude 進行中</b>（${fmtTime(g.at)} 送出）：${step}。
+    叫醒方式：${g.resume ? "接回原本的對話（--resume）" : "開新對話，從交接文件接續"}。${operatorOf(name) ? "他沒在等信、3 分鐘沒有動靜也沒有背景程序時，小屋會直接收回；也可以按「↩ 收回」馬上收回，後面的步驟照樣會做。" : ""}</div></div>`;
+}
+async function returnAct(name) {
+  const a = agents()[name], op = operatorOf(name) || "Gemini";
+  if (!confirm(`請 ${op} 收工，把 ${nickOf(name)}（${name}）轉回 Claude？\n\n會寄收工信：收尾 → 更新交接文件 → status → handback。他沒在等信（停在提示字元或權限詢問）、3 分鐘沒有動靜時，小屋直接收回。\n交還後小屋會自動關掉他的 agy 終端（有背景程序就等跑完），再叫醒 Claude。`)) return;
+  const resume = !!a?.sid && confirm(`叫醒 Claude 時要接回 ${name} 原本的對話嗎？\n\n確定＝接回原本的對話（--resume，記憶都在，但舊對話越長越耗 token）\n取消＝開新對話，從交接文件接續（建議）`);
+  try {
+    const j = await api("POST", "/api/agents/return", { name, resume });
+    applyState(j);
+    toast(j.pushed ? `已寄收工信（#${j.msg}）並送進 ${op} 的對話；交還後會自動轉回 Claude`
+      : j.waiting ? `已寄收工信（#${j.msg}），${op} 正在等信，會直接收到；交還後自動轉回 Claude`
+      : `已寄收工信（#${j.msg}）。${j.push_error ? `沒能直接送進 ${op} 的對話：${j.push_error}。` : `${op} 目前沒在等信。`}3 分鐘沒有動靜、也沒有背景程序時，小屋會直接收回並叫醒 Claude`, 10000);
+  } catch (e) { toast(e.message); }
+}
+// 「跳到終端機」：只在電腦上、而且 launcher 記錄的視窗還開著時出現（Claude：procs.kind === ok；Gemini：agy 終端在 gemLive）
+const focusGem = (name) => (S.gemLive || []).includes(name);
+const canFocus = (name) => isLocal() && (focusGem(name) || S.procs?.[name]?.kind === "ok");
+async function focusAgent(name) {
+  try {
+    const j = await api("POST", "/api/agents/focus", { name });
+    toast(j.result === "front" ? `已把 ${nickOf(name)}（${name}）的終端機視窗帶到最前面`
+      : j.result === "gone" ? `${nickOf(name)}（${name}）的終端機視窗在還原時當掉了（Windows 主控台的已知問題，新叫醒的視窗已避開）。幾秒後會顯示「視窗已關」，請按「開回來」接回對話`
+      : `Windows 不允許切換視窗，${nickOf(name)}（${name}）的視窗已在工作列上閃爍，請點它`, 8000);
+  } catch (e) { toast(e.message); }
+}
+async function dedupeAct(name, pid) {
+  if (!confirm(`關掉 ${name} 重複的對話 pid ${pid}？（底下有背景程序會拒絕）`)) return;
+  try { const j = await api("POST", "/api/agents/dedupe", { name, pid }); applyState(j); toast(j.done?.[0] || "已關掉"); } catch (e) { toast(e.message); }
+}
+async function orphanAct(kind, name) {
+  const reopen = kind === "reopen";
+  const msg = reopen ? `在電腦上開新視窗，用 claude --resume 接回 ${nickOf(name)}（${name}）原本的對話？\n殘留的舊程序會先結束。`
+    : `結束 ${nickOf(name)}（${name}）殘留的 Claude Code 程序（含背景等信），並把他改回休息？\n還沒存的對話內容會留在對話紀錄裡，之後仍可用 claude --resume 接回。`;
+  if (!confirm(msg)) return;
+  try {
+    const j = await api("POST", `/api/agents/${reopen ? "reopen" : "kill"}`, { name });
+    applyState(j);
+    toast(reopen ? `已在電腦上開新視窗接回 ${name} 的對話` : `已關掉 ${name}${j.done?.length ? `（結束 ${j.done.join("、")}）` : "（程序已經不在，只改回休息）"}`);
+  } catch (e) { toast(e.message); }
+}
+async function assign(id, agent) {
+  if (!agent) return toast("請先選擇負責的 agent");
+  const t = CTX.M.get(id);
+  let force = false;
+  if (CTX.V.get(id) === "waiting") {
+    if (!confirm(`${id} 的依賴尚未完成：${t.deps.filter((d) => CTX.M.get(d)?.status !== "done").join("、")}\n仍要分派嗎？`)) return;
+    force = true;
+  }
+  const dz = dozingFor(agent);
+  const ok = await post("/api/assign", { task: id, agent, force }, `${id} 已分派給 ${agent}，任務單已寄出`);
+  if (ok && dz.length) return dozeToast(`${id} 已分派給 ${agent}`, dz);
+  if (ok && !awakeNow(agent) && confirm(`已分派給 ${agent}，但他正在休息。現在叫醒他嗎？`)) wake(agents()[agent]?.role, agent);
+}
+function provStat() {
+  const wait = DB.tasks.filter((t) => t.provisional), pol = DB.policy || {};
+  if (!wait.length && !pol.autoAccept) return "";
+  const mode = [pol.autoAccept ? "自動驗收開啟" : "", pol.peerReview ? "互相驗收開啟" : ""].filter(Boolean).join("、");
+  return `<div class="stat provstat"${wait.length ? ` data-prov="next"` : ""} title="${esc(mode)}${wait.length ? "：點一下打開下一個待複核的任務（從目前打開的任務往後找）" : ""}">
+    <div class="n">${wait.length}</div><div class="l">⏳ 待複核${wait.length ? `：${wait.map((t) => esc(t.id)).join("、")}` : ""}</div>
+    ${wait.length ? `<div class="provnav"><button class="small" data-prov="first" title="跳到編號最前的待複核">⏮ 最前</button><button class="small" data-prov="prev" title="從目前打開的任務往前找">◀ 往前</button><button class="small" data-prov="next" title="從目前打開的任務往後找">往後 ▶</button></div>` : ""}
+    ${mode ? `<div class="who" style="font-size:11px">${esc(mode)}</div>` : ""}</div>`;
+}
+function provChip(t) {
+  return t.provisional ? `<span class="chip prov" title="自動驗收：暫時完成，待屋主複核">待複核</span>` : "";
+}
+function setStatus(id, s) {
+  const t = CTX.M.get(id);
+  if (t.status === s) return;
+  if (s === "done" && t.acceptance.some((a) => !a.ok) && !confirm("還有驗收項目未勾選，確定標記為已完成？")) return render();
+  putTasks(`${id} 狀態：${STATUS_LABEL[t.status]} → ${STATUS_LABEL[s]}（屋主）`, () => {
+    t.status = s;
+    if (s === "done") t.doneAt = new Date().toISOString();
+    if (s === "todo") t.assignee = "";
+  });
+}
+async function openCard(id) {
+  try {
+    const j = await api("GET", `/api/taskcard/${encodeURIComponent(id)}`);
+    $("#modalTitle").textContent = `任務單：${id}`;
+    $("#modalText").value = j.text; $("#modalText").hidden = false; $("#modalText").dataset.copiedMsg = "任務單已複製";
+    $("#modalMd").hidden = true; $("#modalRawBtn").hidden = true;
+    $("#modalNote").textContent = "分派時任務單會自動寄給 agent；這裡可以複製給沒有加入小屋的 agent 使用。";
+    $("#modalBg").classList.add("open");
+  } catch (e) { toast(e.message); }
+}
+async function openHandoff(id) {
+  try {
+    const j = await api("GET", `/api/handoff/${encodeURIComponent(id)}`);
+    const raw = j.text || "";
+    $("#modalTitle").textContent = `交接文件：${id}`;
+    $("#modalText").value = raw || "（尚未建立）"; $("#modalText").hidden = true; $("#modalText").dataset.copiedMsg = "交接文件已複製";
+    $("#modalMd").innerHTML = raw ? tcLinkify(renderMd(raw), raw, id) : '<span class="who">（尚未建立）</span>'; $("#modalMd").hidden = false;
+    $("#modalRawBtn").hidden = !raw; $("#modalRawBtn").textContent = "原文";
+    $("#modalNote").textContent = `存放在 TaskHub/data/handoffs/${id}.md；舊版本保留在 history 資料夾。`;
+    $("#modalBg").classList.add("open");
+  } catch (e) { toast(e.message); }
+}
+let PROV_CUR = null; // 待複核導覽的游標：最後打開的任務（複核完它消失了，仍可從它的位置往後找）
+function select(kind, id) { if (kind === "task") PROV_CUR = id; SELECTED = kind ? { kind, id } : null; render(); }
+// dir: next 從游標往後找（到底回最前）、prev 往前找（到頭回最後）、first 最前面那個
+function provNav(dir) {
+  const wait = DB.tasks.filter((t) => t.provisional); if (!wait.length) return toast("沒有待複核的任務");
+  const order = DB.tasks.map((t) => t.id), cur = order.indexOf(PROV_CUR), pos = (t) => order.indexOf(t.id);
+  let pick;
+  if (dir === "first" || cur < 0) pick = dir === "prev" ? wait[wait.length - 1] : wait[0];
+  else if (dir === "prev") pick = [...wait].reverse().find((t) => pos(t) < cur) || wait[wait.length - 1];
+  else pick = wait.find((t) => pos(t) > cur) || wait[0];
+  select("task", pick.id);
+}
+// ---- 寫信浮動視窗
+const composeIsOpen = () => !$("#composePop").hidden;
+function openCompose(focus = true) {
+  $("#composePop").hidden = false; $("#composeFab").hidden = true;
+  renderDozeHint();
+  if (focus) setTimeout(() => ($("#cSubject").value ? $("#cBody") : $("#cSubject")).focus({ preventScroll: true }), 0);
+}
+function closeCompose() { $("#composePop").hidden = true; $("#composeFab").hidden = false; saveDraft(); }
+function composeTo(to, task) {
+  if (to && [...$("#cTo").options].some((o) => o.value === to)) $("#cTo").value = to;
+  if (task) $("#cTask").value = task;
+  openCompose();
+}
+// 草稿存在瀏覽器裡：收起來、面板熱更新重新整理後都還在（附圖存的是已上傳的檔名）
+const DRAFT_KEY = "th_composeDraft";
+let DRAFT_LOADED = false;
+// 抽屜開著時，寫信視窗往左讓開（寬螢幕）
+new MutationObserver(() => document.body.classList.toggle("drawer-open", $("#drawer").classList.contains("open")))
+  .observe($("#drawer"), { attributes: true, attributeFilter: ["class"] });
+function saveDraft() {
+  const d = { to: $("#cTo").value, type: $("#cType").value, task: $("#cTask").value, subject: $("#cSubject").value, body: $("#cBody").value, images: ATT.compose };
+  const has = !!(d.subject.trim() || d.body.trim() || d.images.length);
+  try { has ? localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) : localStorage.removeItem(DRAFT_KEY); } catch {}
+  $("#composeDraft").hidden = !has;
+}
+function loadDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch {}
+  if (!d) return;
+  if (d.to && [...$("#cTo").options].some((o) => o.value === d.to)) $("#cTo").value = d.to;
+  if (d.type) $("#cType").value = d.type;
+  if (d.task && [...$("#cTask").options].some((o) => o.value === d.task)) $("#cTask").value = d.task;
+  $("#cSubject").value = d.subject || ""; $("#cBody").value = d.body || "";
+  ATT.compose = Array.isArray(d.images) ? d.images : []; renderAtt("compose");
+  $("#composeDraft").hidden = !(d.subject || d.body || ATT.compose.length);
+}
+
+/* =================================================================== 方塊小人 */
+// 預設小人是程式畫的方塊人：一個方塊身體、兩個點眼睛、兩隻腳，頭頂配件由角色 id 決定，顏色用 roles.json 的 color。
+// 想換成自己的圖，改 drawSprite 就好（畫在 12x16 的格子裡）。
+const TOPS = [
+  (g, x, y, c) => { g.fillStyle = c; g.fillRect(x + 5, y, 2, 3); },                                        // 天線
+  (g, x, y, c) => { g.fillStyle = c; g.fillRect(x + 2, y + 1, 2, 2); g.fillRect(x + 8, y + 1, 2, 2); },    // 兩個角塊
+  (g, x, y, c) => { g.fillStyle = c; g.fillRect(x + 3, y + 1, 6, 2); },                                    // 平頂
+  (g, x, y, c) => { g.fillStyle = c; for (let i = 0; i < 3; i++) g.fillRect(x + 3 + i * 3 - (i > 1 ? 1 : 0), y + (i === 1 ? 0 : 1), 1, i === 1 ? 3 : 2); },  // 三根短柱
+  (g, x, y, c) => { g.fillStyle = c; g.fillRect(x + 7, y, 2, 3); g.fillRect(x + 9, y, 1, 1); },            // 小旗
+];
+const idHash = (s) => [...String(s)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const roleColor = (role) => /^#[0-9a-f]{6}$/i.test(roleById(role)?.color || "") ? roleById(role).color : "#888888";
+function drawSprite(g, role, variant, x, y, opts = {}) {
+  const base = roleColor(role), body = variant ? lerpHex(base, "#ffffff", Math.min(.45, variant * .18)) : base;
+  const dark = lerpHex(base, "#000000", .35), light = lerpHex(base, "#ffffff", .6);
+  if (opts.sit) {  // 小板凳：坐姿比站姿矮
+    y += 1;
+    R(g, x + 1, y + 12, 10, 1, "#a06d40"); R(g, x + 1, y + 13, 1, 2, "#7a4a2a"); R(g, x + 10, y + 13, 1, 2, "#7a4a2a");
+  }
+  g.globalAlpha = opts.alpha ?? 1;
+  TOPS[idHash(role) % TOPS.length](g, x, y, dark);
+  R(g, x + 2, y + 3, 8, 9, body);
+  R(g, x + 2, y + 11, 8, 1, dark);
+  R(g, x + 3, y + 5, 6, 3, light);                       // 臉的面板
+  for (const ex of [x + 4, x + 7]) R(g, ex, y + (opts.eyesClosed ? 7 : 6), 1, opts.eyesClosed ? 1 : 2, "#22222c");
+  for (let i = 0; i <= variant && i < 3; i++) R(g, x + 4 + i * 2, y + 9, 1, 1, light);  // 胸前的點：同角色第幾位
+  R(g, x + 1, y + 8, 1, 3, dark); R(g, x + 10, y + 8, 1, 3, dark);
+  if (!opts.sit) { R(g, x + 3, y + 12, 2, 4, dark); R(g, x + 7, y + 12, 2, 4, dark); }
+  else { R(g, x + 3, y + 12, 2, 2, dark); R(g, x + 7, y + 12, 2, 2, dark); }
+  g.globalAlpha = 1;
+}
+const avatarCache = new Map();
+function avatar(role, variant = 0) {
+  const key = role + ":" + variant;
+  if (!avatarCache.has(key)) {
+    const c = document.createElement("canvas"); c.width = 12; c.height = 16;
+    drawSprite(c.getContext("2d"), role, variant, 0, 0);
+    avatarCache.set(key, c.toDataURL());
+  }
+  return avatarCache.get(key);
+}
+function avatarOf(name) {
+  if (name === "owner") return null;
+  const a = agents()[name]; if (!a) return null;
+  return avatar(a.role, agentsOfRole(a.role).indexOf(name));
+}
+
+/* =================================================================== 小屋場景 */
+const SW = 400, SH = 200, FU = 118, FD = 186;
+// 站的位置：roles.json 的 spot: [x, 樓層 1 或 2] 可以指定；沒指定就依序用下面的預設點
+const SPOTS = [[101, FD], [208, FD], [229, FD], [250, FD], [71, FU], [182, FD], [200, FU], [244, FU], [116, FU]];
+// 電腦螢幕：x 螢幕中心、y 螢幕上緣、top 桌面高度、at/floor 坐在這台電腦前的人的位置（他工作中時螢幕會亮）
+const SCREENS = [
+  ...[208, 229, 250].map((x) => ({ x, y: 160, top: 174, at: x, floor: FD })),
+  { x: 182, y: 158, top: 172, at: 182, floor: FD },
+  { x: 244, y: 96, top: 108, at: 244, floor: FU },
+];
+const MAILBOX = [306, 176];
+const scene = $("#scene"), g = scene.getContext("2d");
+g.imageSmoothingEnabled = false;
+let bgCanvas = null, bgKey = "", flights = [], lastFrame = -1;
+
+// 每位成員都要有自己的小人：先算偏好位置，再把跟別人（含名牌寬度）重疊的人挪到同層最近的空位；
+// 同層都滿了就換另一層。可站的範圍避開樓梯與牆外。
+const WALK = { [FU]: [[24, 144], [167, 282]], [FD]: [[57, 144], [167, 258]] };
+const tagW = (p) => 8 + [...(p.ghost ? shortNick(p.role) : shortNick(p.role, p.variant))].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 3.6 : 2.2), 0);  // 名牌大約寬度（場景像素）
+function placeFree(placed, p) {
+  const clash = (x, floor) => placed.some((q) => q.floor === floor && Math.abs(q.x - x) < Math.max(12, (tagW(q) + tagW(p)) / 2));
+  const ok = (x, floor) => WALK[floor].some(([a, b]) => x >= a && x <= b) && !clash(x, floor);
+  if (ok(p.x, p.floor)) return p;  // 偏好位置沒撞到就照舊
+  for (const floor of [p.floor, p.floor === FU ? FD : FU]) {
+    const x0 = floor === p.floor ? p.x : 150;
+    for (let d = 2; d <= 400; d += 2) for (const x of [x0 + d, x0 - d]) if (ok(x, floor)) return { ...p, x, floor };
+  }
+  return p;
+}
+function layout() {
+  const placed = [];
+  // 順序：有指定位置的角色 → 其他成員 → 還沒有成員的角色（空位小人最後讓位）
+  const rank = (p) => p.ghost ? 2 : p.own ? 0 : 1;
+  for (const p of layoutRaw().sort((a, b) => rank(a) - rank(b))) placed.push(placeFree(placed, p));
+  return placed;
+}
+function layoutRaw() {
+  const out = []; let k = 0;
+  for (const r of roles()) {
+    const names = agentsOfRole(r.id), own = Array.isArray(r.spot) && r.spot.length === 2;
+    const spot = (i) => {
+      if (own) return { x: Number(r.spot[0]) + i * 18, floor: Number(r.spot[1]) === 2 ? FU : FD, own };
+      const e = SPOTS[k++ % SPOTS.length]; return { x: e[0], floor: e[1] };
+    };
+    if (!names.length) out.push({ ghost: true, role: r.id, variant: 0, ...spot(0) });
+    else names.forEach((n, i) => out.push({ name: n, role: r.id, variant: i, view: agentView(n), ...spot(i) }));
+  }
+  return out;
+}
+function posOf(name) {
+  if (name === "owner") return { x: MAILBOX[0], y: MAILBOX[1] - 5, box: true };
+  if (name === "taskhub") return { x: 101, y: 140 };
+  const p = layout().find((x) => x.name === name);
+  return p ? { x: p.x, y: p.floor - 10 } : null;
+}
+function launchMail(m) {
+  const from = posOf(m.from); if (!from) return;
+  // 一封信只畫一個信封，只飛向收件人
+  let to = null;
+  if (m.to === "all") to = { x: 200, y: 52 };  // 全體：送到屋頂（公告）
+  else if (m.to.startsWith("@")) {
+    const rid = m.to.slice(1), ms = agentsOfRole(rid);
+    const pick = ms.find((n) => awakeNow(n)) || ms[0];  // 角色信：送給醒著的那位（都在休息就給第一位）
+    if (pick) to = posOf(pick);
+    else { const gpos = layout().find((x) => x.ghost && x.role === rid); if (gpos) to = { x: gpos.x, y: gpos.floor - 10 }; }
+  } else to = posOf(m.to);
+  if (to) flights.push({ ...mkFlight(from, to), sys: m.from === "taskhub" });
+}
+function mkFlight(from, to, delay = 0) { return { from, to, start: performance.now() + delay, dur: 1600 }; }
+
+function skyKey() { const h = new Date().getHours(); return h >= 6 && h < 16 ? "day" : h >= 16 && h < 19 ? "dusk" : "night"; }
+const SKY = { day: ["#7cc3e8", "#cdeefa", "#7fb86a", "#6fae55"], dusk: ["#d9776a", "#ffd3a1", "#7f9a5a", "#6a8a4a"], night: ["#141d3a", "#34466e", "#2a4a3a", "#2f5a3a"] };
+const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+const lerpHex = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+function hash(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+function renderBackground(key) {
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH;
+  const b = c.getContext("2d"); const [top, bot, hill, grass] = SKY[key];
+  for (let i = 0; i < 10; i++) R(b, 0, i * 20, SW, 20, lerpHex(top, bot, i / 9));
+  if (key === "night") { for (let i = 0; i < 40; i++) R(b, Math.floor(hash(i) * SW), Math.floor(hash(i + 99) * 120), 1, 1, hash(i + 7) > .5 ? "#fff" : "#c8d4ff"); for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 25 && (dx - 3) * (dx - 3) + (dy + 1) * (dy + 1) > 16) R(b, 26 + dx, 18 + dy, 1, 1, "#f4eecb"); }
+  else { R(b, 20, 12, 10, 10, key === "day" ? "#fff2b0" : "#ffb070"); R(b, 18, 14, 14, 6, key === "day" ? "#fff2b0" : "#ffb070"); }
+  // 遠山
+  for (let x = 0; x < SW; x++) { const h = 150 + Math.round(Math.sin(x / 23) * 6 + Math.sin(x / 9) * 2); R(b, x, h, 1, SH - h, hill); }
+  R(b, 0, 190, SW, 10, grass);
+  for (let i = 0; i < 50; i++) R(b, Math.floor(hash(i + 300) * SW), 189 + Math.floor(hash(i + 400) * 2), 1, 2, lerpHex(grass, "#ffffff", .15));
+  for (let i = 0; i < 4; i++) R(b, 266 + i * 2 - i, 191 + i * 2, 16, 2, "#c9a77a"); // 門前小路
+  // 煙囪（被屋頂蓋住下半）
+  R(b, 220, 12, 13, 30, "#8a4b3a"); R(b, 218, 10, 17, 4, "#6e3a2c");
+  for (let y = 14; y < 40; y += 4) R(b, 220, y, 13, 1, "#74402f");
+  // 屋頂
+  for (let y = 4; y <= 58; y++) {
+    const hw = Math.round((y - 4) * 149 / 54), x0 = 151 - hw, x1 = 151 + hw;
+    R(b, Math.max(0, x0), y, Math.min(SW, x1) - Math.max(0, x0), 1, Math.floor(y / 4) % 2 ? "#b5523b" : "#a7492f");
+    R(b, Math.max(0, x0), y, 2, 1, "#5b2f22"); R(b, Math.min(SW - 2, x1 - 2), y, 2, 1, "#5b2f22");
+  }
+  // 閣樓圓窗
+  for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const d = dx * dx + dy * dy; if (d <= 36) R(b, 151 + dx, 36 + dy, 1, 1, d > 25 ? "#5b2f22" : "#ffd98a"); }
+  R(b, 150, 30, 2, 13, "#5b2f22"); R(b, 145, 35, 13, 2, "#5b2f22");
+  // 牆與樓板
+  R(b, 10, 58, 282, 132, "#6e4426");
+  R(b, 16, 60, 270, 58, "#f3dfb8"); R(b, 16, 124, 270, 62, "#efd5a6");
+  for (let x = 16; x < 286; x += 8) { R(b, x, 60, 1, 58, "#e9cfa0"); R(b, x + 4, 124, 1, 62, "#e5c896"); }
+  R(b, 16, 104, 270, 14, "#c08a57"); R(b, 16, 104, 270, 1, "#9a6a3e"); R(b, 16, 172, 270, 14, "#b9814f"); R(b, 16, 172, 270, 1, "#9a6a3e");
+  R(b, 10, 118, 282, 6, "#7a4a2a"); R(b, 10, 118, 282, 1, "#5e3820");
+  R(b, 10, 186, 282, 4, "#7a4a2a");
+  for (let x = 20; x < 286; x += 18) R(b, x, 186, 1, 4, "#5e3820");
+  R(b, 150, 118, 11, 6, "#3a2414"); // 樓梯口
+  // 梯子
+  R(b, 150, 118, 2, 68, "#8a5a33"); R(b, 159, 118, 2, 68, "#8a5a33");
+  for (let y = 124; y < 186; y += 8) R(b, 150, y, 11, 2, "#a06d40");
+  // 吊燈
+  for (const lx of [70, 230]) { R(b, lx, 60, 1, 5, "#3a2414"); R(b, lx - 3, 65, 7, 3, "#ffd98a"); R(b, lx - 2, 68, 5, 1, "#e0a94a"); }
+  // ---- 二樓 ----
+  // 書架（docs）
+  R(b, 18, 74, 26, 44, "#7a4a2a"); R(b, 20, 76, 22, 40, "#5e3820");
+  const bookCols = ["#c8453b", "#3d6bb3", "#4f8a4b", "#e0a526", "#8a55d6", "#d47fa6", "#3aa0b8"];
+  for (let s = 0; s < 4; s++) { const sy = 77 + s * 10; R(b, 20, sy + 8, 22, 2, "#7a4a2a"); let x = 21; let i = s * 3; while (x < 40) { const w = 2 + (i % 2); const h = 6 + (i % 3); R(b, x, sy + 8 - h, w, h, bookCols[i % 7]); x += w + 1; i++; } }
+  // 魔法書桌（agent-skills）
+  R(b, 70, 106, 32, 3, "#8a5a33"); R(b, 72, 109, 2, 9, "#6e4426"); R(b, 98, 109, 2, 9, "#6e4426");
+  R(b, 78, 103, 7, 3, "#f1e3b8"); R(b, 85, 103, 7, 3, "#e8d6a4"); R(b, 84, 103, 1, 3, "#c9a96b");
+  R(b, 95, 100, 2, 6, "#f4f1e6"); R(b, 95, 98, 2, 2, "#ffcf5a");
+  // 窗
+  R(b, 122, 70, 26, 26, "#6e4426"); R(b, 124, 72, 22, 22, lerpHex(top, bot, .5)); R(b, 134, 72, 2, 22, "#6e4426"); R(b, 124, 82, 22, 2, "#6e4426");
+  R(b, 120, 95, 30, 2, "#8a5a33");
+  // 藥水架與鍋子（dev）
+  R(b, 166, 84, 28, 2, "#8a5a33");
+  ["#7fe0a0", "#e07b9a", "#7fb0e0", "#f0c060", "#b090f0"].forEach((col, i) => { R(b, 168 + i * 5, 79, 3, 5, col); R(b, 169 + i * 5, 77, 1, 2, "#8b5a2b"); });
+  R(b, 172, 108, 18, 9, "#2b2b2b"); R(b, 170, 106, 22, 3, "#3a3a3a"); R(b, 174, 117, 3, 1, "#2b2b2b"); R(b, 185, 117, 3, 1, "#2b2b2b");
+  // 盆栽
+  R(b, 212, 112, 7, 6, "#b5603b"); R(b, 213, 104, 2, 8, "#4f8a4b"); R(b, 215, 102, 3, 6, "#5fa05a"); R(b, 211, 106, 3, 4, "#5fa05a");
+  // 測試台（qa）
+  R(b, 228, 72, 34, 24, "#6e4426"); R(b, 230, 74, 30, 20, "#e9efe6");
+  R(b, 228, 108, 34, 3, "#8a5a33"); R(b, 230, 111, 2, 7, "#6e4426"); R(b, 258, 111, 2, 7, "#6e4426");
+  // ---- 一樓 ----
+  // 暖爐
+  R(b, 18, 144, 32, 42, "#8f8a84"); for (let y = 146; y < 186; y += 5) for (let x = 18 + ((y / 5) % 2) * 4; x < 50; x += 8) R(b, x, y, 1, 4, "#77726c");
+  R(b, 16, 142, 36, 4, "#6e4426"); R(b, 24, 160, 20, 26, "#2a1a12");
+  R(b, 26, 134, 4, 8, "#4a5568"); R(b, 36, 132, 8, 10, "#c9a96b"); R(b, 37, 133, 6, 8, "#7fb0e0"); // 相框與花瓶
+  // 地毯
+  R(b, 52, 185, 46, 2, "#b5523b"); R(b, 54, 185, 42, 1, "#d06a4a");
+  // 任務板（pm）與書桌
+  R(b, 84, 130, 36, 26, "#8a5a33"); R(b, 86, 132, 32, 22, "#c9a06a");
+  R(b, 86, 174, 32, 3, "#8a5a33"); R(b, 88, 177, 2, 9, "#6e4426"); R(b, 114, 177, 2, 9, "#6e4426");
+  // 工作台（tools）
+  R(b, 166, 136, 32, 22, "#a07a52"); for (let y = 138; y < 158; y += 4) for (let x = 168; x < 198; x += 4) R(b, x, y, 1, 1, "#7a5a3a");
+  R(b, 170, 140, 2, 10, "#6e4426"); R(b, 168, 140, 6, 3, "#9aa4ae"); R(b, 178, 139, 2, 12, "#9aa4ae"); R(b, 177, 139, 4, 2, "#9aa4ae");
+  R(b, 186, 142, 8, 2, "#c8453b"); R(b, 189, 144, 2, 8, "#6e4426");
+  R(b, 166, 172, 32, 4, "#8a5a33"); R(b, 168, 176, 3, 10, "#6e4426"); R(b, 193, 176, 3, 10, "#6e4426"); R(b, 189, 168, 7, 4, "#5a6170");
+  // 電腦桌
+  R(b, 198, 174, 62, 3, "#8a5a33"); R(b, 198, 177, 62, 1, "#6e4426");
+  for (const lx of [199, 228, 257]) R(b, lx, 177, 2, 9, "#6e4426");
+  for (const sc of SCREENS) { R(b, sc.x - 7, sc.y, 14, 11, "#2b2f3a"); R(b, sc.x - 1, sc.y + 11, 2, sc.top - sc.y - 11, "#2b2f3a"); R(b, sc.x - 4, sc.top - 1, 8, 1, "#3a3f4c"); }
+  // 門
+  R(b, 262, 148, 22, 38, "#5e3820"); R(b, 264, 150, 18, 36, "#8a5a33"); R(b, 266, 152, 6, 14, "#7a4a2a"); R(b, 274, 152, 6, 14, "#7a4a2a"); R(b, 279, 168, 2, 2, "#f2c230");
+  R(b, 262, 186, 22, 2, "#b5523b");
+  // 信箱
+  R(b, 305, 176, 2, 14, "#6e4426"); R(b, 300, 168, 12, 8, "#3c6eb4"); R(b, 300, 168, 12, 1, "#2f5590"); R(b, 302, 171, 6, 1, "#1f3a66");
+  return c;
+}
+
+function frame(t) {
+  requestAnimationFrame(frame);
+  const f = Math.floor(t / 125);
+  if (f === lastFrame || !S) return;
+  lastFrame = f;
+  const key = skyKey();
+  if (key !== bgKey) { bgCanvas = renderBackground(key); bgKey = key; }
+  g.drawImage(bgCanvas, 0, 0);
+  // 火
+  for (let i = 0; i < 9; i++) { const h = 6 + Math.floor(hash(f * 3 + i) * 10); R(g, 26 + i * 2, 186 - h, 2, h, i % 3 ? "#f08a2a" : "#ffd04a"); }
+  R(g, 25, 183, 18, 3, "#6e3a1c");
+  // 煙
+  for (let i = 0; i < 4; i++) { const p = ((f + i * 6) % 24) / 24; const sx = 226 + Math.round(Math.sin(p * 6 + i) * 3), sy = Math.round(8 - p * 10); g.globalAlpha = 0.5 * (1 - p); R(g, sx, sy, 3 + Math.round(p * 3), 3, "#e8e4de"); }
+  g.globalAlpha = 1;
+  // 鍋子泡泡
+  const gsWorking = agentNames().some((n) => agentView(n) === "working");
+  R(g, 172, 106, 18, 2, gsWorking ? "#5fd08a" : "#3f7a5a");
+  if (gsWorking) for (let i = 0; i < 3; i++) { const p = ((f + i * 3) % 9) / 9; R(g, 175 + i * 5, 104 - Math.round(p * 8), 2, 2, "#9ff0c0"); }
+  // 任務板便利貼
+  DB.tasks.slice(0, 28).forEach((tk, i) => { const v = CTX.V.get(tk.id); R(g, 88 + (i % 7) * 4, 134 + Math.floor(i / 7) * 5, 3, 3, getComputedVar(v)); });
+  // QA 白板勾勾
+  const doneN = DB.tasks.filter((x) => x.status === "done").length;
+  for (let i = 0; i < 4; i++) { R(g, 232, 77 + i * 4, 2, 2, i < Math.min(4, doneN) ? "#3f9a55" : "#b8c0b8"); R(g, 236, 78 + i * 4, 18 - (i % 2) * 5, 1, "#8a948a"); }
+  // 螢幕
+  const people = layout().filter((p) => !p.ghost);
+  for (const sc of SCREENS) {
+    const who = people.find((p) => p.x === sc.at && p.floor === sc.floor), on = who && who.view === "working";
+    R(g, sc.x - 6, sc.y + 1, 12, 9, on ? "#1e3a5f" : "#1a1d24");
+    if (on) { const o = f % 4 < 2 ? 0 : 1; R(g, sc.x - 3 + o, sc.y + 3, 5, 5, "#9fd0ff"); R(g, sc.x - 2 + o, sc.y + 4, 3, 3, "#e9eef5"); }
+  }
+  // 貓
+  R(g, 62, 181, 9, 4, "#e89a4a"); R(g, 69, 179, 4, 4, "#e89a4a"); R(g, 69, 178, 1, 1, "#e89a4a"); R(g, 72, 178, 1, 1, "#e89a4a"); R(g, 70, 180, 1, 1, "#3b2a1e");
+  const tail = f % 16 < 8 ? 0 : 1; R(g, 59, 181 - tail, 3, 1, "#e89a4a"); R(g, 58, 180 - tail, 1, 1, "#e89a4a");
+  // 信箱旗子
+  const ownerOpen = S.messages.some(ownerNeeds);
+  if (ownerOpen) { R(g, 312, 164, 1, 8, "#6e4426"); R(g, 313, 164, 4, 3, "#d64545"); } else R(g, 312, 170, 4, 1, "#d64545");
+  // 角色：工作時站在工作站；沒事時坐在小板凳上喝茶休息
+  for (const p of layout()) {
+    const x = p.x - 6, baseY = p.floor - 16;
+    g.globalAlpha = 0.25; R(g, x + 1, p.floor - 1, 10, 1, "#000"); g.globalAlpha = 1;
+    const v = p.ghost ? "resting" : p.view || "resting";
+    const col = roleColor(p.role);  // 工作光圈與火花的顏色
+    if (v === "resting") {
+      // 休息（沒有視窗）：坐著打瞌睡、閉眼、整個人暗一點，頭上冒 z
+      drawSprite(g, p.role, p.variant, x, baseY + (f % 16 < 8 ? 0 : 1), { sit: true, eyesClosed: true, alpha: 0.72 });
+      for (let i = 0; i < 2; i++) {
+        const k = (f + i * 8) % 16, zx = x + 9 + Math.floor(k / 5) + i * 2, zy = baseY - 1 - Math.floor(k / 2.5);
+        g.globalAlpha = 0.9 * (1 - k / 16); R(g, zx, zy, 3, 1, "#c8c0f0"); R(g, zx + 1, zy + 1, 1, 1, "#c8c0f0"); R(g, zx, zy + 2, 3, 1, "#c8c0f0");
+      }
+      g.globalAlpha = 1;
+    } else if (v === "working") {
+      // 工作中：快速上下動、腳下有角色色的光圈、頭旁冒火花
+      const bob = f % 2 ? -1 : 0;
+      g.globalAlpha = f % 4 < 2 ? 0.75 : 0.4; R(g, x - 1, p.floor - 1, 14, 1, col); g.globalAlpha = 1;
+      const blink = hash(Math.floor(f / 2) + p.x) > 0.95;
+      drawSprite(g, p.role, p.variant, x, baseY + bob, { eyesClosed: blink });
+      for (let i = 0; i < 3; i++) { const k = (f + i * 2) % 6; R(g, x + 11 + (k % 3) + i, baseY + 1 - k - i, 1, 1, i === 1 ? "#ffffff" : col); }
+    } else {
+      // 待命（視窗開著在等信）：站著，慢慢左右張望；等回覆／受阻也站著
+      const look = v === "idle" && Math.floor(f / 20) % 2 === 1;
+      const blink = hash(Math.floor(f / 2) + p.x) > 0.93;
+      if (look) { g.save(); g.translate(2 * x + 12, 0); g.scale(-1, 1); }
+      drawSprite(g, p.role, p.variant, x, baseY, { eyesClosed: blink });
+      if (look) g.restore();
+      if (v === "idle") { const k = f % 12; if (k < 8) { g.globalAlpha = 0.8; for (let i = 0; i <= Math.floor(k / 3) && i < 3; i++) R(g, x + 4 + i * 2, baseY - 3, 1, 1, "#ffffff"); g.globalAlpha = 1; } }
+    }
+  }
+  // 信封
+  const now = performance.now();
+  flights = flights.filter((fl) => now < fl.start + fl.dur);
+  for (const fl of flights) {
+    const p = (now - fl.start) / fl.dur; if (p < 0) continue;
+    const ex = fl.from.x + (fl.to.x - fl.from.x) * p, ey = fl.from.y + (fl.to.y - fl.from.y) * p - Math.sin(p * Math.PI) * 22;
+    const x = Math.round(ex) - 3, y = Math.round(ey) - 2;
+    if (fl.to.box && p > 0.88) { R(g, MAILBOX[0] - 4, MAILBOX[1] - 5, 8, 1, "#fffaf0"); continue; }  // 塞進信箱口
+    const seal = fl.sys ? "#3c6eb4" : "#c0412f";
+    R(g, x, y, 7, 5, "#3b2a1e"); R(g, x + 1, y + 1, 5, 3, "#fffaf0"); R(g, x + 2, y + 2, 1, 1, seal); R(g, x + 3, y + 2, 1, 1, seal); R(g, x + 4, y + 2, 1, 1, seal);
+  }
+}
+const VAR_COL = {};
+function getComputedVar(v) {
+  const name = { ready: "--c-ready", waiting: "--c-waiting", in_progress: "--c-progress", review: "--c-review", done: "--c-done", blocked: "--c-blocked", paused: "--c-paused" }[v];
+  if (!VAR_COL[name]) VAR_COL[name] = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#999";
+  return VAR_COL[name];
+}
+requestAnimationFrame(frame);
+
+// 名牌實際畫出來還會重疊時（名字長、畫面窄），先往下錯開，放不下就放到頭頂，再不行就縮短，完整名字在提示裡
+function stackTags() {
+  const box = $("#overlay").getBoundingClientRect(), done = [...document.querySelectorAll("#overlay .mailbox-btn")].map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
+  const tags = [...document.querySelectorAll("#overlay .tag")];
+  for (const t of tags) { t.style.marginTop = ""; t.style.marginLeft = ""; t.style.maxWidth = ""; if (!t.title) t.title = t.textContent; }
+  const list = tags.map((t) => ({ t, r: t.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left);
+  for (const o of list) {
+    let dx = 0;
+    if (o.r.left < box.left) dx = box.left - o.r.left;                 // 靠邊的名牌不超出畫面
+    else if (o.r.right > box.right) dx = box.right - o.r.right;
+    const h = o.r.height + 1, up = box.height * .1;
+    // 第 0–2 排往下；超出畫面下緣就改放頭頂（第 3–6 排往上）
+    const off = (row) => row < 3 ? row * h : -(up + (row - 2) * h);
+    const hit = (row, w) => {
+      const c = (o.r.left + o.r.right) / 2 + dx, l = c - w / 2, rr = c + w / 2, top = o.r.top + off(row);
+      if (row && (top + o.r.height > box.bottom + 1 || top < box.top)) return true;
+      return done.some((q) => l < q.r + 2 && rr > q.l - 2 && top < q.b && top + o.r.height > q.t);
+    };
+    let row = 0, w = o.r.width;
+    while (row < 7 && hit(row, w)) row++;
+    if (row === 7) { row = 0; w = Math.min(w, 40); while (row < 7 && hit(row, w)) row++; if (row === 7) row = 0; o.t.style.maxWidth = w + "px"; }
+    if (row) o.t.style.marginTop = off(row) + "px";
+    if (dx) o.t.style.marginLeft = dx + "px";
+    const c = (o.r.left + o.r.right) / 2 + dx, top = o.r.top + off(row);
+    done.push({ l: c - w / 2, r: c + w / 2, t: top, b: top + o.r.height });
+  }
+}
+let tagTimer = null;
+addEventListener("resize", () => { clearTimeout(tagTimer); tagTimer = setTimeout(stackTags, 150); });
+document.fonts?.ready.then(() => S && stackTags());
+function renderOverlay() {
+  const pct = (v, total) => (v / total * 100).toFixed(2) + "%";
+  const now = Date.now();
+  let html = "";
+  for (const p of layout()) {
+    const left = pct(p.x, SW), top = pct(p.floor + 1, SH), head = pct(p.floor - 18, SH), hitTop = pct(p.floor, SH);
+    const r = roleById(p.role);
+    if (p.ghost) {
+      html += `<button class="hit" style="left:${left};top:${hitTop}" data-role="${p.role}" title="${esc(r.title)}：休息中"></button>`;
+      html += `<button class="tag ghost" style="left:${left};top:${top}" data-role="${p.role}">${esc(shortNick(p.role))}</button>`;
+      continue;
+    }
+    const n = pendingFor(p.name);
+    const tip = `${r.title}・${p.name}：${viewLabel(p.name, p.view)}${isDoze(p.name, p.view) ? "（到該視窗輸入任何訊息叫醒）" : ""}${n ? `，${n} 封信待處理` : ""}`;
+    html += `<button class="hit" style="left:${left};top:${hitTop}" data-agent="${esc(p.name)}" title="${esc(tip)}"></button>`;
+    html += `<button class="tag" style="left:${left};top:${top};--tc:${AGENT_COLOR[viewDot(p.name, p.view)]}" data-agent="${esc(p.name)}" title="${esc(tip)}">${esc(shortNick(p.role, p.variant))}${n ? `<span class="ub" title="${n} 封信待處理">✉${n}</span>` : ""}</button>`;
+    const recent = [...S.messages].reverse().find((m) => m.from === p.name && now - Date.parse(m.at) < 15000);
+    const evFrom = html.length;
+    if (!orphanOf(p.name) && permOf(p.name)) html += `<div class="bubble alert" style="left:${left};top:${head}" title="${permLabel(p.name)}：點他打開詳情">🔐 權限</div>`;
+    else if (recent) html += `<div class="bubble" style="left:${left};top:${head}">✉ ${esc(recent.subject)}</div>`;
+    else if (orphanOf(p.name)) html += `<div class="bubble alert" style="left:${left};top:${head}" title="${esc(viewLabel(p.name))}：點他打開詳情，可以「開回來」或「關掉」">${orphanOf(p.name) === "lost" ? "⚠" : "👻"}</div>`;
+    else if (p.view === "blocked") html += `<div class="bubble alert" style="left:${left};top:${head}">！受阻</div>`;
+    else if (p.view === "waiting") html += `<div class="bubble ask" style="left:${left};top:${head}">${waitOn(p.name).owner ? "？等屋主" : "？等成員"}</div>`;
+    else if (limitOf(p.name) != null) html += `<div class="bubble alert" style="left:${left};top:${head}" title="${esc(limitLabel(p.name))}">⛔${esc((limitOf(p.name).match(/\d+:\d+/) || [""])[0])}</div>`;
+    else if (isDoze(p.name, p.view)) html += `<div class="bubble zz" style="left:${left};top:${head}" title="視窗開著但沒在等信：到該視窗輸入任何訊息叫醒">${n ? `✉ ${n} ` : ""}💤</div>`;
+    else if (p.view === "resting" && n) html += `<div class="bubble ask" style="left:${left};top:${head}">✉ ${n}</div>`;
+    // 待命：狀態不是事件，所以一定要顯示。上面還有 🔐／✉ 時把它們往上疊一層（待命貼著頭）；
+    // 視窗已關（孤兒）、視窗睡著（💤）、用量上限時不算待命，維持原本只顯示那個氣泡
+    if (p.view === "idle" && !orphanOf(p.name) && !isDoze(p.name, p.view) && limitOf(p.name) == null) {
+      if (html.length > evFrom) html = html.slice(0, evFrom) + html.slice(evFrom).replace(`top:${head}"`, `top:${head};margin-top:-1.7em"`);
+      html += `<div class="bubble" style="left:${left};top:${head}" title="視窗在背景等信，不消耗 token">待命</div>`;
+    }
+  }
+  const ownerN = S.messages.filter(ownerNeeds).length;
+  html += `<button class="mailbox-btn${ownerN ? " has" : ""}" style="left:${pct(MAILBOX[0], SW)};top:${pct(MAILBOX[1] - 9, SH)}" data-mailbox="1">屋主信箱${ownerN ? ` ${ownerN}` : ""}</button>`;
+  $("#overlay").innerHTML = html;
+  stackTags();
+}
+
+// 成員卡：一人一張，同角色的每位成員都有自己的大頭像、名字、角色與狀態；還沒有成員的角色留一張淡色卡
+function renderRoster() {
+  $("#roster").innerHTML = roles().flatMap((r) => {
+    const names = agentsOfRole(r.id), job = r.nickname.split("・")[0];
+    if (!names.length) return [`<button class="rcard ghost" data-role="${r.id}"><img src="${avatar(r.id)}" alt=""><div><div class="t">${esc(shortNick(r.id))}</div><div class="n">${esc(r.title)} · ${esc(job)}</div><div class="members"><span class="who">尚無成員</span></div></div></button>`];
+    return names.map((n, i) => { const v = agentView(n); const a = agents()[n];
+      const st = `<span class="st${orphanOf(n) ? " orphan" : permOf(n) ? " perm" : limitOf(n) != null ? " limit" : isDoze(n, v) ? " doze" : v === "waiting" && waitOn(n).owner ? " waitowner" : ""}"${isDoze(n, v) ? ' title="信要等你到他的視窗輸入任何訊息才會送到"' : ""}><span class="dot bg-${viewDot(n, v)}"></span>${viewLabel(n, v)}${a.doing && v === "working" && !permOf(n) ? ` · ${esc(a.doing.slice(0, 24))}` : ""}</span>`;
+      return `<button class="rcard" data-agent="${esc(n)}"><img src="${avatar(r.id, i)}" alt=""><div><div class="t"${aliasOf(n) ? ` title="暱稱：${esc(aliasOf(n))}"` : ""}>${esc(nickOf(n))}${aliasOf(n) ? `<span class="id">「${esc(aliasOf(n))}」</span>` : ""}<span class="id">${esc(n)}</span></div><div class="n">${esc(r.title)} · ${esc(job)}</div><div class="members">${st}</div></div></button>`; });
+  }).join("");
+}
+
+/* =================================================================== 版面 */
+function chip(v) { return `<span class="chip s-${v}"><span class="dot bg-${v}"></span>${VIEW_LABEL[v]}</span>`; }
+function roleBadge(rid) { const r = roleById(rid); return r ? `<span class="badge"><img src="${avatar(rid)}" alt="">${esc(r.title)}</span>` : ""; }
+
+function render() {
+  if (!S) return;
+  CTX = derive();
+  $("#projName").textContent = DB.project || "";
+  $("#btnMobile").hidden = !isLocal();
+  $("#btnPrune").hidden = !isLocal();
+  $("#btnImport").hidden = !isLocal();
+  const counts = { ready: 0, waiting: 0, in_progress: 0, review: 0, done: 0, blocked: 0, paused: 0 };
+  CTX.V.forEach((v) => counts[v]++);
+  const total = DB.tasks.length, pct = total ? Math.round(counts.done / total * 100) : 0;
+  $("#stats").innerHTML = `<div class="stat"><div class="n">${counts.done}/${total}</div><div class="l">整體進度 ${pct}%</div><div class="progress"><div style="width:${pct}%"></div></div></div>` +
+    ["ready", "in_progress", "review", "waiting", "blocked", ...(counts.paused ? ["paused"] : [])].map((k) => `<div class="stat"><div class="n">${counts[k]}</div><div class="l"><span class="dot bg-${k}"></span>${VIEW_LABEL[k]}</div></div>`).join("") +
+    provStat();
+  $("#crit").innerHTML = CTX.crit.length ? `剩餘關鍵路徑（<b>${CTX.crit.length}</b> 步，決定最短完工時間）：<span class="chain">${CTX.crit.map((id) => `<span data-task="${id}">${id}</span>`).join(" → ")}</span>` : "<b>全部完成 🎉</b>";
+  renderOverlay(); renderRoster();
+  $("#readyCount").textContent = `${counts.ready} 項 · 依建議階段與解鎖數排序`;
+  safeSet($("#readyList"), readyList());
+  $("#activeCount").textContent = `${counts.in_progress + counts.review + counts.blocked + counts.paused} 項`;
+  safeSet($("#activeList"), activeList());
+  renderMail(); renderComposeOptions();
+  $("#history").innerHTML = (DB.history || []).length ? DB.history.slice(0, 80).map((h) => `<div><time>${fmtTime(h.at)}</time>${esc(h.text)}</div>`).join("") : '<div class="empty">尚無紀錄</div>';
+  $("#legend").innerHTML = Object.keys(VIEW_LABEL).map((k) => `<span><span class="dot bg-${k}"></span>${VIEW_LABEL[k]}</span>`).join("");
+  renderGraph();
+  $("#taskFilters").innerHTML = ["all", ...Object.keys(VIEW_LABEL)].map((k) => `<button data-tfilter="${k}" class="${TASK_FILTER === k ? "on" : ""}">${k === "all" ? "全部" : `${VIEW_LABEL[k]} ${counts[k]}`}</button>`).join("");
+  $("#table").innerHTML = table();
+  renderDrawer();
+}
+
+function agentOptions(preferRole) {
+  const names = agentNames();
+  if (!names.length) return `<option value="">（小屋裡還沒有 agent）</option>`;
+  const sorted = [...names].sort((a, b) => (agents()[b].role === preferRole) - (agents()[a].role === preferRole));
+  return `<option value="">選擇負責的 agent…</option>` + sorted.map((n) => {
+    const a = agents()[n], busy = DB.tasks.filter((t) => t.assignee === n && ["in_progress", "review", "blocked"].includes(t.status)).length;
+    return `<option value="${esc(n)}">${a.role === preferRole ? "★ " : ""}${esc(n)}（${esc(roleById(a.role)?.title || a.role)}・${viewLabel(n)}${busy ? `・手上 ${busy} 項` : ""}）</option>`;
+  }).join("");
+}
+
+function readyList() {
+  const items = DB.tasks.filter((t) => CTX.V.get(t.id) === "ready")
+    .sort((a, b) => (a.phase ?? 99) - (b.phase ?? 99) || CTX.unlockOpen(b.id) - CTX.unlockOpen(a.id) || a.id.localeCompare(b.id));
+  if (!items.length) return `<div class="empty">目前沒有可分派的工作。${DB.tasks.some((t) => t.status === "review") ? "有任務等待驗收，通過後會解鎖下游。" : ""}</div>`;
+  return items.map((t) => {
+    const hasRole = !t.role || agentsOfRole(t.role).some(awakeNow);
+    return `<div class="item">
+      <div class="top"><span class="t" data-task="${t.id}">${t.id} ${esc(t.name)}</span>${roleBadge(t.role)}
+        <span class="badge">階段 ${t.phase ?? "-"}</span><span class="badge unlock">解鎖 ${CTX.unlockOpen(t.id)}</span></div>
+      <p>${esc(t.desc)}</p>
+      ${t.gate ? `<div class="gate">⚠ ${esc(t.gate)}</div>` : ""}
+      ${hasRole ? "" : `<div class="who" style="margin:-2px 0 8px">${esc(roleById(t.role)?.title || t.role)}正在休息；分派時面板會問你要不要順便叫醒</div>`}
+      <div class="row"><select data-assign-for="${t.id}">${agentOptions(t.role)}</select>
+        <button class="primary small" data-assign="${t.id}">分派</button><button class="small" data-card="${t.id}">任務單</button></div>
+    </div>`;
+  }).join("");
+}
+
+function activeList() {
+  const order = { blocked: 0, review: 1, in_progress: 2, paused: 3 };
+  const items = DB.tasks.filter((t) => order[t.status] !== undefined).sort((a, b) => order[a.status] - order[b.status] || a.id.localeCompare(b.id));
+  if (!items.length) return `<div class="empty">尚無進行中的工作。從左側分派一項開始吧。</div>`;
+  return items.map((t) => {
+    const okN = t.acceptance.filter((a) => a.ok).length, av = avatarOf(t.assignee);
+    const qa = t.qa ? `<span class="badge">${t.qa.passed ? "QA ✔" : "QA ✘"} ${esc(t.qa.by)}</span>` : "";
+    const btns = t.status === "review"
+      ? `<button class="primary small" data-task="${t.id}">驗收</button><button class="small" data-status="${t.id}:in_progress">退回</button>`
+      : t.status === "blocked" ? `<button class="small" data-status="${t.id}:in_progress">解除受阻</button>`
+      : t.status === "paused" ? `<button class="small" data-status="${t.id}:in_progress" title="改回進行中，負責人會收到通知">▶ 恢復</button>` : "";
+    const lastNote = (t.notes || "").trim().split("\n").slice(-2).join("\n");
+    return `<div class="item">
+      <div class="top"><span class="t" data-task="${t.id}">${t.id} ${esc(t.name)}</span>${chip(t.status)}
+        <span class="who">${av ? `<img src="${av}" style="width:9px;height:12px;image-rendering:pixelated"> ` : ""}<b>${esc(t.assignee || "未指定")}</b></span>
+        <span class="badge">驗收 ${okN}/${t.acceptance.length}</span>${qa}</div>
+      ${pauseBox(t)}${lastNote ? `<p>${esc(lastNote.length > 200 ? lastNote.slice(-200) : lastNote)}</p>` : '<div style="height:8px"></div>'}
+      <div class="row">${btns}${t.assignee ? `<button class="small" data-compose="${esc(t.assignee)}" data-compose-task="${t.id}">寫信</button>` : ""}<button class="small" data-card="${t.id}">任務單</button></div>
+    </div>`;
+  }).join("");
+}
+
+// 屋主寄出時收件人和 pm 都沒醒（ownerWake）：還沒人讀之前，在那封信上提示並附叫醒按鈕
+function ownerWake(m) {
+  if (!m.ownerWake || m.from !== "owner") return "";
+  if (NEEDS_REPLY.has(m.type) && m.resolved) return "";
+  const role = m.to.startsWith("@"), ms = role ? agentsOfRole(m.to.slice(1)) : [m.to];
+  if (!ms.length || ms.some((n) => m.readBy.includes(n) || awakeNow(n))) return "";
+  const dz = ms.filter(dozing);
+  if (dz.length) return `<span class="cto-doze">💤 ${esc(dozeText(dz))}</span>`;
+  const rid = role ? m.to.slice(1) : agents()[m.to]?.role;
+  return `<span class="cto-doze">💤 收件人還沒醒，沒有人被通知</span><button class="small primary" data-wake="${esc(rid)}" data-wake-name="${role ? "" : esc(m.to)}">叫醒${esc(role ? shortNick(rid) : nickOf(m.to))}</button>`;
+}
+function wakeButtons(m) { return ownerWake(m) + noticeWake(m); }
+function noticeWake(m) {
+  return [...new Set([...(m.body || "").matchAll(/TaskHub\\TaskHub\.bat agent ([\w-]+)/g)].map((x) => x[1]))].filter((rid) => roleById(rid) && !agentsOfRole(rid).some(awakeNow))
+    .map((rid) => `<button class="small primary" data-wake="${esc(rid)}" data-wake-name="">叫醒${esc(shortNick(rid))}</button>`).join("");
+}
+let OPEN_MSG = null;
+// 面板只拿到最近 400 封（/api/state）；搜尋或打開更早的信時，從伺服器抓整串放在這裡
+const EXTRA_MSGS = new Map();
+function allMsgs() {
+  if (!EXTRA_MSGS.size) return S.messages;
+  const have = new Set(S.messages.map((m) => m.id));
+  return [...[...EXTRA_MSGS.values()].filter((m) => !have.has(m.id)), ...S.messages].sort((a, b) => a.id - b.id);
+}
+function threadOf(id) {
+  const msgs = allMsgs();
+  const byId = new Map(msgs.map((m) => [m.id, m]));
+  let root = byId.get(id); while (root && root.replyTo && byId.has(root.replyTo)) root = byId.get(root.replyTo);
+  if (!root) return [];
+  const ids = new Set([root.id]); let grew = true;
+  while (grew) { grew = false; for (const m of msgs) if (m.replyTo && ids.has(m.replyTo) && !ids.has(m.id)) { ids.add(m.id); grew = true; } }
+  return msgs.filter((m) => ids.has(m.id));
+}
+let THREAD_SEQ = 0;
+async function fetchThread(id) {  // 跟 hub.py thread 一樣，從伺服器拿完整的一串（含 400 封以外的舊信）
+  const seq = ++THREAD_SEQ;
+  try {
+    const r = await api("GET", `/api/messages/${+id}/thread`);
+    for (const m of r.messages) EXTRA_MSGS.set(m.id, m);
+    if (seq === THREAD_SEQ && OPEN_MSG === +id && $("#msgBg").classList.contains("open")) renderMsg(false);
+    return r.messages;
+  } catch (e) {
+    if (seq === THREAD_SEQ && OPEN_MSG === +id && !threadOf(+id).length) $("#msgView").innerHTML = `<div class="empty">找不到信件 #${+id}（${esc(e.message)}；可能已被過時清理刪除）</div>`;
+    return [];
+  }
+}
+function openMsg(id) {
+  if (OPEN_MSG !== +id) ATT.reply = [];
+  OPEN_MSG = +id; renderMsg();
+  $("#msgBg").classList.add("open");
+  fetchThread(+id);
+  const m = allMsgs().find((x) => x.id === OPEN_MSG);
+  if (m && addressed(m, "owner") && !m.readBy.includes("owner")) post("/api/messages/read", { ids: [m.id] });
+}
+
+// ---------------------------------------------------------------- 信件搜尋
+let MS_SEQ = 0, MS_TIMER = null, MS_RES = null, MS_SEL = 0;
+function msWords(q) { return q.trim().split(/\s+/).filter(Boolean); }
+function hlText(text, words) {  // 先切開再逐段 escape，命中的段落包 <mark>
+  const ws = words.map((w) => w.replace(/^#(?=\d)/, "")).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!ws.length) return esc(text);
+  const re = new RegExp(`(${ws.sort((a, b) => b.length - a.length).join("|")})`, "gi");
+  return String(text).split(re).map((p, i) => (i % 2 ? `<mark>${esc(p)}</mark>` : esc(p))).join("");
+}
+function msSnippet(body, words, width = 90) {
+  const pick = (src) => {
+    const low = src.toLowerCase();
+    const pos = Math.min(...words.map((w) => low.indexOf(w.toLowerCase())).filter((p) => p >= 0));
+    if (!isFinite(pos)) return "";
+    const s = Math.max(0, pos - 30), t = src.slice(s, s + width).replace(/\s+/g, " ");
+    return (s > 0 ? "…" : "") + t + (s + width < src.length ? "…" : "");
+  };
+  return pick(mdPlain(body || "").replace(/\s+/g, " ").trim()) || pick(body || "");
+}
+function msRow(m, words, i, exact) {
+  const open = m.type !== "info" && !m.resolved;
+  return `<div class="msg msr${i === MS_SEL ? " sel" : ""}" data-open-msg="${m.id}" data-ms-i="${i}">
+    <div class="mh">${exact ? `<span class="exact">編號相符・Enter 打開整串</span>` : ""}<span class="who"><b>#${m.id}</b> · ${fmtTime(m.at)}${m.replyTo ? ` · 回覆 #${m.replyTo}` : ""}</span>
+      <b>${hlText(whoLabel(m.from), words)}</b><span class="who">→ ${hlText(whoLabel(m.to), words)}</span>
+      <span class="badge">${TYPE_LABEL[m.type] || m.type}</span>${m.task ? `<span class="badge">${hlText(m.task, words)}</span>` : ""}
+      ${open ? `<span class="chip s-in_progress">待回覆</span>` : `<span class="who">已結案</span>`}${keptChip(m)}</div>
+    <div class="subj" style="margin-top:3px">${m.images?.length ? "🖼 " : ""}${hlText(m.subject || "（沒有主旨）", words)}</div>
+    ${exact ? "" : (() => { const s = msSnippet(m.body, words); return s ? `<div class="snip">${hlText(s, words)}</div>` : ""; })()}</div>`;
+}
+function msList() { return MS_RES ? [MS_RES.exact, ...MS_RES.items].filter(Boolean) : []; }
+function renderMailSearch() {
+  const q = $("#mailSearch").value.trim(), box = $("#mailSearchRes"), info = $("#mailSearchInfo");
+  const on = !!q;
+  box.hidden = !on; $("#mailList").hidden = on;
+  for (const id of ["#mailFilters", "#mailBar", "#closingBox"]) $(id).hidden = on;
+  if (!on) { info.textContent = ""; return; }
+  if (!MS_RES || MS_RES.q !== q) { info.textContent = "搜尋中…"; return; }
+  const words = msWords(q), list = msList(), num = /^#?\s*\d+$/.test(q);
+  MS_SEL = Math.min(MS_SEL, Math.max(0, list.length - 1));
+  const shown = list.length, more = MS_RES.total - shown;
+  info.textContent = MS_RES.error ? `搜尋失敗：${MS_RES.error}`
+    : `${MS_RES.exact ? `找到 #${MS_RES.exact.id}；` : num ? `沒有 #${q.replace(/\D/g, "")}（可能已被過時清理刪除）；` : ""}符合 ${MS_RES.total} 封${more > 0 ? `，列出前 ${shown} 封` : ""}（含已結案・Esc 清除）`;
+  box.innerHTML = list.length ? list.map((m, i) => msRow(m, words, i, MS_RES.exact && m.id === MS_RES.exact.id)).join("")
+    : `<div class="empty">沒有符合「${esc(q)}」的信。可以換個關鍵字，或用空白分開多個關鍵字（全部都要出現）。</div>`;
+}
+function runMailSearch(delay = 220) {
+  clearTimeout(MS_TIMER);
+  const q = $("#mailSearch").value.trim();
+  if (!q) { MS_RES = null; renderMailSearch(); return; }
+  renderMailSearch();
+  MS_TIMER = setTimeout(async () => {
+    const seq = ++MS_SEQ;
+    let r;
+    try { r = await api("GET", `/api/messages/search?q=${encodeURIComponent(q)}&limit=60`); }
+    catch (e) { r = { exact: null, total: 0, items: [], error: e.message }; }
+    if (seq !== MS_SEQ) return;
+    for (const m of [r.exact, ...r.items]) if (m) EXTRA_MSGS.set(m.id, m);
+    if (!MS_RES || MS_RES.q !== q) MS_SEL = 0;
+    MS_RES = { ...r, q }; renderMailSearch();
+  }, delay);
+}
+let MSG_SIG = "";
+function renderMsg(force = true) {
+  const list = threadOf(OPEN_MSG); const cur = list.find((m) => m.id === OPEN_MSG);
+  // 背景更新時，只有這串信真的變了才重畫，避免打字打到一半被打斷
+  const sig = list.map((m) => `${m.id}:${m.resolved ? 1 : 0}${m.handledAt ? 1 : 0}${m.keptAt ? 1 : 0}`).join(",") + "|" + ATT.reply.join(",");
+  if (!force && sig === MSG_SIG) return;
+  MSG_SIG = sig;
+  if (!cur) { $("#msgView").innerHTML = '<div class="empty">找不到這封信</div>'; return; }
+  const root = list[0];
+  $("#msgTitle").textContent = `${root.subject || "信件"}${list.length > 1 ? `（共 ${list.length} 封）` : ""}`;
+  const draft = $("#msgReply")?.value || "";
+  const last = [...list].reverse().find((m) => m.from !== "owner" && m.from !== "taskhub");
+  $("#msgView").innerHTML = list.map((m) => {
+    const av = avatarOf(m.from);
+    return `<div class="mv${m.id === OPEN_MSG ? " cur" : ""}"><div class="mvh">${av ? `<img src="${av}" alt="">` : ""}<b>${esc(whoLabel(m.from))}</b><span class="who">→ ${esc(whoLabel(m.to))}</span>
+      <span class="badge">${TYPE_LABEL[m.type] || m.type}</span>${m.task ? `<span class="badge" data-task="${esc(m.task)}" style="cursor:pointer">${esc(m.task)}</span>` : ""}
+      <span class="who">#${m.id} · ${fmtTime(m.at)}</span>${mailChip(m)}${keptChip(m)}</div>
+      ${m.subject ? `<div style="font-weight:600;margin-bottom:6px">${esc(m.subject)}</div>` : ""}
+      <div class="mvb md">${tcLinkify(renderMd(m.body || ""), m.body, m.task)}</div>${imgsHtml(m)}
+      <div class="acts" style="margin-top:8px">${handleButtons(m)}${keepButton(m)}${wakeButtons(m)}</div></div>`;
+  }).join("") + (last ? `<div class="mv"><b>回覆 ${esc(whoLabel(last.from))}</b><textarea id="msgReply" placeholder="回覆內容（Ctrl+Enter 送出；可以直接貼上截圖）">${esc(draft)}</textarea>
+      <div class="atts" id="att-reply" style="margin-bottom:8px">${attHtml("reply")}</div>
+      <button class="small" type="button" data-att-pick="reply">📎 附加圖片</button>
+      <button class="primary" id="msgSend" data-msg-reply="${last.id}">送出回覆</button></div>` : "");
+}
+/* 任務內容修改（app/taskedit.py）：刪除類等屋主同意；紀錄在任務詳情 */
+const EDIT_LABEL = { name: "名稱", desc: "說明", scope: "範圍", outOfScope: "不做", contract: "契約", gate: "關卡", acceptance: "驗收標準", deps: "依賴", collab: "協作", phase: "階段", role: "角色", folder: "資料夾" };
+const EDIT_KIND = { add: "新增任務", edit: "修改任務", delete: "刪除任務" };
+const EDIT_STATE = { pending: "等您同意", applied: "已生效", rejected: "已退回", stale: "已過期", withdrawn: "已撤回" };
+function editDiff(e) {
+  const L = (v) => Array.isArray(v) ? v.map((x) => x?.text ?? String(x)) : v === "" || v == null ? [] : [String(v)];
+  if (e.kind !== "edit") { const t = e.kind === "add" ? e.after : e.before; return esc(Object.keys(EDIT_LABEL).filter((k) => k in t).map((k) => `${EDIT_LABEL[k]}：${L(t[k]).join("；") || "—"}`).join("\n")); }
+  return Object.keys(e.after).map((k) => {
+    const a = L(e.before[k]), b = L(e.after[k]), rows = [...a.filter((x) => !b.includes(x)).map((x) => `<del style="color:#d9705f">－ ${esc(x)}</del>`), ...b.filter((x) => !a.includes(x)).map((x) => `<span style="color:#5fb37a">＋ ${esc(x)}</span>`)];
+    return `<b>${EDIT_LABEL[k] || esc(k)}</b>\n${rows.join("\n") || "（只有順序不同）"}`;
+  }).join("\n");
+}
+function editCard(e) {
+  const btn = e.state === "pending" ? `<button class="small primary" data-edit-act="apply" data-edit-id="${e.id}">✔ 同意</button> <button class="small" data-edit-act="reject" data-edit-id="${e.id}">↩ 退回</button>`
+    : e.state === "applied" && !e.undoneBy ? `<button class="small" data-edit-act="undo" data-edit-id="${e.id}">還原</button>` : "";
+  return `<div class="editcard"><b>${EDIT_KIND[e.kind]}：${esc(e.task)} ${esc(e.name || "")}</b> <span class="who">E${e.id} · ${esc(whoLabel(e.by))} · ${fmtTime(e.at)} · ${EDIT_STATE[e.state]}${e.undoneBy ? "（已還原）" : ""}</span>
+    ${e.why ? `<div class="who">需要同意：${esc(e.why.join("、"))}</div>` : ""}<div>理由：${esc(e.reason)}</div><pre>${editDiff(e)}</pre>${btn}</div>`;
+}
+function renderEdits() {
+  const ps = (DB.edits || []).filter((e) => e.state === "pending");
+  $("#editBox").innerHTML = ps.length ? `<div class="lab" style="margin:8px 0"><b>📝 等您同意的任務修改（${ps.length}）</b></div>` + ps.map(editCard).join("") : "";
+}
+async function editAct(act, id) {
+  const e = (DB.edits || []).find((x) => x.id === +id); if (!e) return;
+  let note = "";
+  if (act === "reject") { note = prompt(`退回 E${id}，要給 pm 的說明（可空白）：`, ""); if (note === null) return; }
+  else if (!confirm(act === "undo" ? `還原 E${id}（${EDIT_KIND[e.kind]} ${e.task}）？` : `同意${EDIT_KIND[e.kind]} ${e.task} ${e.name || ""}？`)) return;
+  if (!await post(`/api/edits/${id}/${act}`, { note })) return;
+  const stale = (DB.edits || []).find((x) => x.id === +id)?.state === "stale";
+  toast(stale ? "任務在提出後被改過，已標成過期，沒有套用" : act === "apply" ? "已套用" : act === "reject" ? "已退回" : "已還原", 6000);
+}
+let USAGE_DISMISSED = "";
+function usageClosingHtml() {
+  const paused = agentNames().filter((n) => agents()[n]?.usagePause);
+  if (!paused.length) { USAGE_DISMISSED = ""; return ""; }
+  const sig = paused.map((n) => `${n}@${agents()[n].usagePause.at || ""}`).join(",");
+  if (USAGE_DISMISSED === sig) return "";
+  const STOPPED = new Set(["idle", "asleep", "limited", "resting"]);
+  const rows = paused.map((n) => {
+    const a = agents()[n], p = a.usagePause, op = a.operator, bg = a.bg || [];
+    const pKind = S.procs?.[n]?.kind || "none", claudeOpen = pKind === "ok" || pKind === "lost";
+    const stopped = STOPPED.has(a.state);
+    const wroteHandoff = DB.tasks.some((t) => t.assignee === n && t.handoff?.at && Date.parse(t.handoff.at) >= Date.parse(p.at));
+    const hoTag = wroteHandoff ? "（已寫交接）" : "";
+    let text = "", done = false;
+    if (op) {
+      const base = `🔁 已交給 ${esc(op.by)}${hoTag}`;
+      if (op.closedAt) { text = `${base}・🚪 已關終端`; done = true; }
+      else if (claudeOpen && bg.length) text = `${base}・⏸ 等背景程序結束（${esc(bg.join("、"))}）`;
+      else if (claudeOpen && (op.auto || op.autoClose || p)) text = `${base}・⏳ 即將關閉終端`;
+      else if (claudeOpen) { text = `${base}（Claude 視窗仍開著）`; done = true; }
+      else { text = base; done = true; }
+    } else if (!stopped) {
+      text = `⏳ 收尾中…${hoTag}`;
+    } else if (bg.length) {
+      text = `⏸ 等背景程序結束（${esc(bg.join("、"))}）${hoTag}`;
+    } else {
+      text = `✔ 已停下${a.state === "limited" ? "（用量上限）" : ""}${hoTag}`;
+      done = true;
+    }
+    return { n, text, done };
+  });
+  const resets = paused.map((n) => agents()[n].usagePause.reset).filter(Boolean);
+  const resetAt = resets.length ? Math.min(...resets) : S.usage?.five_hour?.resets_at;
+  const resetTxt = resetAt ? `（約 ${new Date(resetAt * 1000).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false })} 重置）` : "";
+  const allDone = rows.every((r) => r.done);
+  const uFold = closingFold("usage");
+  return `<div class="closing${uFold ? " folded" : ""}" id="usageClosingCard"><b>⏳ 用量收尾進度</b>${resetTxt}<button class="small" data-fold="usage" style="margin-left:6px">${uFold ? "▸ 展開" : "▾ 收起"}</button>
+    <div class="closing-body"${uFold ? " hidden" : ""}><ul>${rows.map((r) => `<li><span data-agent="${esc(r.n)}" style="cursor:pointer"><b>${esc(nickOf(r.n))}</b>（${esc(r.n)}）</span>：${r.text}</li>`).join("")}</ul>
+    ${allDone ? "已停下且安全收尾；交給 Gemini 的舊終端已自動關閉。重置自動叫醒完後此區會自動隱藏。" : "交給 Gemini 且沒有背景程序時會自動關掉舊 Claude 終端；有背景程序會等結束再關。"}
+    <button class="small" id="usageClosingDismiss" style="margin-left:6px">隱藏</button></div></div>`;
+}
+// 收工／用量收尾卡片可摺疊；摺疊狀態存 localStorage，每 5 秒重畫也不會被洗掉
+function closingFold(key) { try { return localStorage.getItem("closingFold:" + key) === "1"; } catch { return false; } }
+function closingFoldSet(key, v) { try { localStorage.setItem("closingFold:" + key, v ? "1" : "0"); } catch {} }
+function renderClosing() {
+  const c = S.team.closing, box = $("#closingBox");
+  let manualHtml = "";
+  if (c && c.agents) {
+    const since = Date.parse(c.at);
+    const doneBy = new Set(S.messages.filter((m) => Date.parse(m.at) >= since && m.to === "owner" && /收工/.test(m.subject || "")).map((m) => m.from));
+    const rows = c.agents.map((n) => {
+      const v = agentView(n), stopped = v === "resting" || dozing(n), done = doneBy.has(n) || stopped;
+      return { n, done, text: doneBy.has(n) ? "✔ 已收工" : limitOf(n) != null ? "⛔ 用量上限，已停下" : stopped ? "✔ 已停下" : "⏳ 收尾中…" };
+    });
+    // 自動關視窗：只有小屋（TaskHub.bat／面板叫醒）開的視窗關得掉
+    const closed = new Set(c.closed || []), live = (n) => ["ok", "lost"].includes(S.procs?.[n]?.kind);
+    if (c.autoClose) {
+      for (const r of rows) {
+        const bg = agents()[r.n]?.bg;
+        r.text += closed.has(r.n) ? "・🔌 視窗已關" : !live(r.n) ? (r.done ? "・（不是小屋開的視窗，請手動關）" : "") : bg?.length ? `・⏸ 等背景程序結束（${esc(bg.join("、"))}）` : r.done ? "・即將關閉視窗" : "";
+      }
+      for (const n of c.dozing || []) {
+        const bg = agents()[n]?.bg;
+        rows.push({ n, done: true, text: closed.has(n) ? "原本就停著・🔌 視窗已關" : bg?.length ? `原本就停著・⏸ 等背景程序結束（${esc(bg.join("、"))}）` : "原本就停著・即將關閉視窗" });
+      }
+    }
+    const all = rows.every((r) => r.done);
+    const mKey = "manual@" + c.at, mFold = closingFold(mKey);
+    manualHtml = `<div class="closing${mFold ? " folded" : ""}"><b>🌙 收工狀況</b>（${fmtTime(c.at)} 開始）<button class="small" data-fold="${esc(mKey)}" style="margin-left:6px">${mFold ? "▸ 展開" : "▾ 收起"}</button>
+      <div class="closing-body"${mFold ? " hidden" : ""}><ul>${rows.map((r) => `<li><span data-agent="${esc(r.n)}" style="cursor:pointer">${esc(r.n)}</span>：${r.text}</li>`).join("") || "<li>剛剛沒有人醒著</li>"}</ul>
+      ${c.autoClose ? (all ? "全部收工完，小屋開的視窗會自動關掉（每 5 秒檢查一次）。" : "收工完的人，小屋會自動關掉他的視窗。") : all ? "全部都停下了，可以離開。視窗開著不耗 token，要關也可以直接按 ✕（會自動標記為休息）。" : "等大家都打勾再離開，比較不會有做到一半的工作。"}
+      <button class="small" id="closingDismiss" style="margin-left:6px">隱藏</button></div></div>`;
+  }
+  const usageHtml = usageClosingHtml();
+  box.innerHTML = manualHtml + usageHtml;
+  box.querySelectorAll("[data-fold]").forEach((b) => b.onclick = () => { closingFoldSet(b.dataset.fold, !closingFold(b.dataset.fold)); renderClosing(); });
+  const cd = $("#closingDismiss");
+  if (cd) cd.onclick = () => { S.team.closing = null; renderClosing(); };
+  const ud = $("#usageClosingDismiss");
+  if (ud) ud.onclick = () => {
+    const paused = agentNames().filter((n) => agents()[n]?.usagePause);
+    USAGE_DISMISSED = paused.map((n) => `${n}@${agents()[n].usagePause.at || ""}`).join(",");
+    renderClosing();
+  };
+}
+function renderUsage() {
+  const u = S.usage || {}, f = u.five_hour, w = u.seven_day, el = $("#usageChip");
+  el.hidden = !(f && f.resets_at * 1000 > Date.now());
+  if (el.hidden) return;
+  const warn = f.pct >= (u.levels || [85])[0] || (w && w.pct >= (u.weekLevels || [85])[0]);
+  el.textContent = `${warn ? "⏳ " : ""}5h ${Math.round(f.pct)}%・${new Date(f.resets_at * 1000).toTimeString().slice(0, 5)} 重置` + (w ? `｜週 ${Math.round(w.pct)}%` : "");
+  el.style.color = warn ? "#e5484d" : "";
+}
+//：Gemini 用量（小屋用 agy CLI 定時查；接手中的 Gemini 到收工線會被請去寫交接、handback、停下）
+const GEM_CONV = { running: "▶ 執行中", idle: "⏸ 閒置（回合已結束）", noapp: "Antigravity 沒開", noconv: "沒有記錄到對話", term: "▶ agy 終端執行中", error: "查詢失敗", unknown: "狀態不明" };
+function gemConvLabel(n) { const c = S.geminiUsage?.convs?.[n]; return c ? (GEM_CONV[c.status] || c.status) : ""; }
+function renderGemUsage() {
+  const g = S.geminiUsage, el = $("#gemChip");
+  const f = g?.gemini?.five, w = g?.gemini?.week, now = Date.now() / 1000;
+  el.hidden = !g || !(f || w);
+  if (el.hidden) return;
+  const fp = f && (!f.reset || f.reset > now) ? f.pct : 0;  // 已過重置時間＝0%
+  const stop = g.stopAt || 90, wstop = g.weekStopAt || 97;
+  const hot = fp >= stop || (w?.pct || 0) >= wstop, warm = fp >= stop - 10 || (w?.pct || 0) >= wstop - 10;
+  const old = !g.okAt || now - g.okAt > 30 * 60;
+  el.textContent = `${hot ? "⛔ " : ""}Gemini 5h ${Math.round(fp)}%` + (f?.reset > now ? `・${new Date(f.reset * 1000).toTimeString().slice(0, 5)} 重置` : "") +
+    (w ? `｜週 ${Math.round(w.pct)}%` : "") + (old ? " ⚠" : "");
+  el.style.color = hot ? "#e5484d" : warm ? "#f59e0b" : "";
+  const ops = Object.keys(g.convs || {});
+  el.title = `Gemini（Antigravity）用量，小屋用 agy CLI 查（${g.okAt ? fmtTime(new Date(g.okAt * 1000).toISOString()) : "還沒查到"}）。` +
+    `5 小時用到 ${stop}% 或每週用到 ${wstop}% 時，接手中的 Gemini 會被請去寫交接、handback、停下。` +
+    (ops.length ? `
+接手中：${ops.map((n) => `${n} ${gemConvLabel(n)}`).join("、")}` : "") +
+    (g.cliRunning ? `
+agy CLI 正在跑的對話：${g.cliRunning}` : "") + (g.error ? `
+上次查詢失敗：${g.error}` : "");
+}
+function renderMail() {
+  renderUsage();
+  renderGemUsage();
+  renderClosing();
+  renderEdits();
+  if ($("#msgBg").classList.contains("open")) {
+    renderMsg(false);
+    // 開著的是 400 封以外的舊信：資料有變（例如剛按已處理／留存）就重抓整串，避免顯示舊狀態
+    const have = new Set(S.messages.map((m) => m.id));
+    if (OPEN_MSG != null && threadOf(OPEN_MSG).some((m) => !have.has(m.id))) fetchThread(OPEN_MSG);
+  }
+  if ($("#mailSearch").value.trim()) runMailSearch(300);  // 搜尋結果跟著資料更新（已結案、留存等狀態）
+  const msgs = S.messages;
+  const ownerSet = msgs.filter((m) => addressed(m, "owner"));
+  const mineSet = msgs.filter((m) => m.to === "owner");   // 只寄給屋主本人（不含 all）
+  const needs = ownerNeeds;
+  for (const m of ownerSet) if (ownerUnread(m)) FRESH.add(m.id);
+  const filters = {
+    me: ["📬 給我的信", mineSet.filter(needs).length],
+    kept: ["📌 留存", msgs.filter((m) => m.keptAt).length],
+    owner: ["屋主信箱", ownerSet.filter(needs).length],
+    open: ["待回覆", msgs.filter(isOpen).length],
+    all: ["全部", msgs.length],
+  };
+  $("#mailFilters").innerHTML = Object.entries(filters).map(([k, [l, n]]) => `<button data-mfilter="${k}" class="${MAIL_FILTER === k ? "on" : ""}${k === "me" && n ? " hot" : ""}">${l} ${n}</button>`).join("");
+  let list = MAIL_FILTER === "me" ? msgs.filter((m) => m.to === "owner" || ownerWake(m)) : MAIL_FILTER === "kept" ? msgs.filter((m) => m.keptAt) : MAIL_FILTER === "owner" ? ownerSet : MAIL_FILTER === "open" ? msgs.filter(isOpen) : msgs;
+  list = [...list].reverse();
+  // 一律依時間新到舊（#編號就是寄出順序）；超過 120 封時，還沒處理的舊信仍保留
+  list.sort((a, b) => b.id - a.id);
+  list = list.filter((m, i) => i < 120 || needs(m) || ownerWake(m));
+  const todo = mineSet.filter(ownerTodo);
+  $("#mailBar").innerHTML = MAIL_FILTER === "me" || MAIL_FILTER === "owner"
+    ? `<span class="legend"><span><span class="chip c-new">新</span> 這次打開才看到</span><span><span class="chip s-in_progress">待處理</span> 看過、還沒處理（左邊黃線）</span><span class="who">✔ 已處理（變淡）</span></span>
+       ${todo.length > 1 ? `<button class="small" data-handled-all="1" title="把寄給你、還沒處理的 ${todo.length} 封全部標記為已處理">✔ 全部標記已處理（${todo.length}）</button>` : ""}`
+    : MAIL_FILTER === "kept" ? `<span class="legend"><span>📌 留存的信（連同整串往來）不會被過時清理刪除。在任何一封信按「📌 留存」加進來，按「📌 取消留存」移除。</span></span>`
+    : "";
+  $("#mailCount").textContent = `共 ${msgs.length} 封`;
+  $("#mailCount").title = `整串已結案、超過 ${S.msgKeepDays ?? 14} 天沒有動靜的信，每天會自動刪除（📌 留存的除外）${S.msgPruned ? `（累計已刪 ${S.msgPruned} 封）` : ""}`;
+  const box = $("#mailList");
+  if (box.contains(document.activeElement) && document.activeElement !== document.body) return;
+  box.innerHTML = list.length ? list.map(msgHtml).join("") : `<div class="empty">${MAIL_FILTER === "me" ? "沒有寄給你的信。agent 需要你拍板時會寄到這裡。" : MAIL_FILTER === "owner" ? "屋主信箱是空的。agent 需要你拍板時會寄到這裡。" : MAIL_FILTER === "kept" ? "還沒有留存的信。看到重要的信（路徑、設定、規範…）時按「📌 留存」，就會放到這裡，也不會被過時清理刪掉。" : "沒有信件"}</div>`;
+  if (MAIL_FILTER === "owner" || MAIL_FILTER === "me") {
+    const unread = list.filter((m) => !m.readBy.includes("owner")).map((m) => m.id);
+    if (unread.length) api("POST", "/api/messages/read", { ids: unread }).then(applyState).catch(() => {});
+  }
+}
+function imgsHtml(m) {
+  return m.images && m.images.length ? `<div class="imgs">${m.images.map((n) => `<a href="/api/attachments/${encodeURIComponent(n)}" target="_blank" rel="noopener" title="開新分頁看原圖"><img src="/api/attachments/${encodeURIComponent(n)}" loading="lazy" alt="附圖"></a>`).join("")}</div>` : "";
+}
+function msgHtml(m) {
+  const av = avatarOf(m.from);
+  const forOwner = addressed(m, "owner");
+  const unread = forOwner && !m.readBy.includes("owner");
+  const todo = m.to === "owner" ? ownerTodo(m) : isOpen(m), done = m.to === "owner" && m.from !== "owner" && !todo;
+  return `<div class="msg${todo ? " open" : ""}${unread ? " unread" : ""}${done ? " done" : ""}" data-mid="${m.id}">
+    <div class="mh">${av ? `<img src="${av}" alt="">` : ""}<b>${esc(whoLabel(m.from))}</b><span class="who">→ ${esc(whoLabel(m.to))}</span>
+      <span class="badge">${TYPE_LABEL[m.type] || m.type}</span>${m.task ? `<span class="badge" data-task="${esc(m.task)}" style="cursor:pointer">${esc(m.task)}</span>` : ""}
+      <span class="who">#${m.id} · ${fmtTime(m.at)}${m.replyTo ? ` · 回覆 #${m.replyTo}` : ""}</span>
+      ${mailChip(m)}${keptChip(m)}
+      <span class="subj" data-open-msg="${m.id}" title="點擊用大視窗看">${m.images?.length ? "🖼 " : ""}${esc(m.subject)}</span></div>
+    ${m.body ? `<div class="body md${expanded.has(m.id) ? " full" : ""}" data-expand="${m.id}" title="點擊展開／收合">${tcLinkify(renderMd(m.body), m.body, m.task)}</div>` : ""}
+    ${imgsHtml(m)}
+    <div class="acts">
+      <button class="small" data-open-msg="${m.id}">⤢ 放大</button>
+      ${m.from !== "taskhub" && m.from !== "owner" ? `<button class="small" data-reply="${m.id}">回覆</button>` : ""}
+      ${handleButtons(m)}
+      ${keepButton(m)}
+      ${wakeButtons(m)}
+    </div></div>`;
+}
+function renderDozeHint() {
+  const el = $("#cToDoze"); if (!el) return;
+  const to = $("#cTo").value, ms = to.startsWith("@") ? agentsOfRole(to.slice(1)) : to && to !== "all" ? [to] : [];
+  const rest = ms.length > 0 && !ms.some(awakeNow);
+  let t = dozeText(dozingFor(to));
+  if (rest && !t) t = "收件人正在休息";
+  if (t) t = `💤 ${t}（信會先放在他的信箱${!rest ? "" : agentsOfRole("pm").some(awakeNow) ? "，並通知任務管理去叫醒" : "；任務管理也沒醒著，寄出後可在那封信按「叫醒」"}）`;
+  el.textContent = t; el.hidden = !t;
+}
+function renderComposeOptions() {
+  const to = $("#cTo"), task = $("#cTask");
+  if (document.activeElement !== to) {
+    const v = to.value;
+    to.innerHTML = `<optgroup label="個人">${agentNames().map((n) => `<option value="${esc(n)}" title="${esc(n)}">${esc(nickOf(n))} (${esc(roleById(agents()[n].role)?.title || "")})${limitOf(n) != null ? " ⛔用量上限" : dozing(n) ? " 💤視窗開著" : ""}</option>`).join("")}</optgroup>
+      <optgroup label="角色">${roles().map((r) => `<option value="@${r.id}">@${esc(r.title)}${agentsOfRole(r.id).length ? "" : "（尚無成員）"}</option>`).join("")}</optgroup>
+      <option value="all">全體</option>`;
+    if (v) to.value = v;
+  }
+  renderDozeHint();
+  if (!DRAFT_LOADED) { DRAFT_LOADED = true; queueMicrotask(loadDraft); }
+  if (document.activeElement !== task) {
+    const v = task.value;
+    task.innerHTML = `<option value="">（無）</option>` + DB.tasks.map((t) => `<option value="${t.id}">${t.id} ${esc(t.name)}</option>`).join("");
+    task.value = v;
+  }
+}
+
+// ---- 依賴圖
+function clip(s, max) { let w = 0, out = ""; for (const ch of s) { w += /[⺀-￿]/.test(ch) ? 2 : 1; if (w > max) return out + "…"; out += ch; } return out; }
+function graphSvg() {
+  const W = 178, H = 60, GX = 62, GY = 16, PAD = 14, TOP = 26;
+  const { list, deps, layer } = graphTasks();
+  if (!list.length) { GSIZE = { w: 0, h: 0 }; return `<div class="empty">${DB.tasks.length ? "全部任務都完成了（已隱藏）。取消勾選「隱藏已完成」就看得到。" : "尚無任務"}</div>`; }
+  const cols = [];
+  list.forEach((t) => { const l = layer.get(t.id); (cols[l] = cols[l] || []).push(t); });
+  const pos = new Map();
+  cols.forEach((col, l) => {
+    const bary = (t) => { const ys = deps.get(t.id).filter((d) => pos.has(d)).map((d) => pos.get(d).row); return ys.length ? ys.reduce((s, y) => s + y, 0) / ys.length : 0; };
+    if (l === 0) col.sort((a, b) => a.id.localeCompare(b.id)); else col.sort((a, b) => bary(a) - bary(b) || a.id.localeCompare(b.id));
+    col.forEach((t, i) => pos.set(t.id, { row: i, l }));
+  });
+  const maxRows = Math.max(...cols.map((c) => c.length));
+  cols.forEach((col) => { const off = (maxRows - col.length) / 2; col.forEach((t, i) => { const p = pos.get(t.id); p.x = PAD + p.l * (W + GX); p.y = TOP + (i + off) * (H + GY); p.row = i + off; }); });
+  const width = PAD * 2 + cols.length * W + (cols.length - 1) * GX, height = TOP + maxRows * (H + GY) - GY + PAD;
+  let edges = "";
+  for (const t of list) for (const d of deps.get(t.id)) {
+    const a = pos.get(d), b = pos.get(t.id); if (!a || !b) continue;
+    const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x - 6, y2 = b.y + H / 2, mx = (x1 + x2) / 2;
+    edges += `<path class="edge${CTX.M.get(d)?.status === "done" ? " done" : ""}" data-from="${d}" data-to="${t.id}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" marker-end="url(#arr)"/>`;
+  }
+  const labels = cols.map((_, l) => `<text class="col-label" x="${PAD + l * (W + GX)}" y="16">${l === 0 ? (GV.hide ? "目前起點" : "起點") : `第 ${l} 層依賴`}</text>`).join("");
+  const nodes = list.map((t) => {
+    const p = pos.get(t.id), v = CTX.V.get(t.id);
+    const sub = t.assignee && v !== "done" ? `👤 ${t.assignee}` : v === "ready" ? `可分派 · 解鎖 ${CTX.unlockOpen(t.id)}` : VIEW_LABEL[v];
+    const col = { in_progress: "progress" }[v] || v;
+    return `<g class="node ${v}${SELECTED?.kind === "task" && SELECTED.id === t.id ? " sel" : ""}" data-id="${t.id}" transform="translate(${p.x},${p.y})">
+      <title>${esc(t.id + " " + t.name + "\n" + (t.desc || ""))}</title>
+      ${v === "ready" ? `<rect class="pulse" x="-4" y="-4" width="${W + 8}" height="${H + 8}" rx="13" fill="var(--c-ready)"/>` : ""}
+      <rect class="box" width="${W}" height="${H}" rx="10"/><rect style="fill:var(--c-${col})" width="5" height="${H}" rx="2"/>
+      ${t.role ? `<image href="${avatar(t.role)}" x="${W - 22}" y="6" width="12" height="16" style="image-rendering:pixelated"/>` : ""}
+      <text class="id" x="14" y="20">${t.id}</text><text class="sub" x="44" y="20">階段 ${t.phase ?? "-"}</text>
+      <text x="14" y="38">${esc(clip(t.name, 20))}</text><text class="sub" x="14" y="53">${esc(clip(sub, 24))}</text></g>`;
+  }).join("");
+  GSIZE = { w: width, h: height };
+  return `<svg class="graph" id="graphSvg" role="img" aria-label="任務依賴圖">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+    <g id="graphRoot">${labels}${edges}${nodes}</g></svg>`;
+}
+// ---- 依賴圖的縮放、平移、隱藏已完成。畫面狀態放在 GV，背景更新重畫時不會跳回原位
+const GZ_MIN = 0.2, GZ_MAX = 2.5;
+let GV = { x: 0, y: 0, k: 1, hide: false }, GSIZE = { w: 0, h: 0 }, GDRAG = null;
+try { const v = JSON.parse(localStorage.getItem("th_graph") || "null"); if (v) GV = { x: +v.x || 0, y: +v.y || 0, k: Math.min(GZ_MAX, Math.max(GZ_MIN, +v.k || 1)), hide: !!v.hide }; } catch {}
+const saveGraphView = () => { try { localStorage.setItem("th_graph", JSON.stringify(GV)); } catch {} };
+// 要畫的任務、它們之間的連線與分層。隱藏的任務會被「跳過」：上游接到最近的、看得到的祖先
+function graphTasks() {
+  if (!GV.hide) return { list: DB.tasks, deps: new Map(DB.tasks.map((t) => [t.id, t.deps])), layer: CTX.layer };
+  const list = DB.tasks.filter((t) => t.status !== "done"), shown = new Set(list.map((t) => t.id));
+  const visibleUp = (id, seen) => (CTX.M.get(id)?.deps || []).flatMap((d) => {
+    if (seen.has(d) || !CTX.M.has(d)) return [];
+    seen.add(d); return shown.has(d) ? [d] : visibleUp(d, seen);
+  });
+  const deps = new Map(list.map((t) => [t.id, visibleUp(t.id, new Set([t.id]))]));
+  const layer = new Map();
+  const getLayer = (id) => {
+    if (layer.has(id)) return layer.get(id);
+    layer.set(id, 0);
+    const l = deps.get(id).length ? 1 + Math.max(...deps.get(id).map(getLayer)) : 0;
+    layer.set(id, l); return l;
+  };
+  list.forEach((t) => getLayer(t.id));
+  return { list, deps, layer };
+}
+function applyGraphView() {
+  const box = $("#graph"), root = $("#graphRoot");
+  $("#gZoom").textContent = Math.round(GV.k * 100) + "%";
+  if (!root) return;
+  // 至少留 80px 的圖在框裡，不會整張拖不見
+  const cw = box.clientWidth || GSIZE.w, ch = box.clientHeight || GSIZE.h, keep = 80;
+  GV.x = Math.min(cw - keep, Math.max(keep - GSIZE.w * GV.k, GV.x));
+  GV.y = Math.min(ch - keep, Math.max(keep - GSIZE.h * GV.k, GV.y));
+  root.setAttribute("transform", `translate(${GV.x},${GV.y}) scale(${GV.k})`);
+}
+function renderGraph() {
+  const box = $("#graph"), done = DB.tasks.filter((t) => t.status === "done").length;
+  box.innerHTML = graphSvg();
+  // 框高跟著 100% 時的圖高（最多 70% 視窗高），縮放時框不會跟著變
+  box.style.height = GSIZE.h ? `${Math.max(240, Math.min(GSIZE.h + 2, Math.round(window.innerHeight * 0.7)))}px` : "auto";
+  $("#gHide").checked = GV.hide;
+  $("#gHidden").textContent = done ? `（${GV.hide ? "已隱藏 " : ""}${done} 項）` : "";
+  applyGraphView(); bindGraphHover();
+}
+// 以框內的 (px, py) 為中心縮放
+function zoomGraph(k, px, py) {
+  const box = $("#graph");
+  k = Math.min(GZ_MAX, Math.max(GZ_MIN, k));
+  px = px ?? box.clientWidth / 2; py = py ?? box.clientHeight / 2;
+  GV.x = px - (px - GV.x) * (k / GV.k); GV.y = py - (py - GV.y) * (k / GV.k); GV.k = k;
+  applyGraphView(); saveGraphView();
+}
+function fitGraph() {
+  const box = $("#graph"); if (!GSIZE.w) return;
+  GV.k = Math.min(1, Math.max(GZ_MIN, Math.min(box.clientWidth / GSIZE.w, box.clientHeight / GSIZE.h)));
+  GV.x = Math.max(0, (box.clientWidth - GSIZE.w * GV.k) / 2); GV.y = Math.max(0, (box.clientHeight - GSIZE.h * GV.k) / 2);
+  applyGraphView(); saveGraphView();
+}
+function bindGraphView() {
+  const box = $("#graph");
+  box.addEventListener("wheel", (e) => {
+    if (!$("#graphRoot")) return;
+    e.preventDefault();
+    const r = box.getBoundingClientRect(), dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    zoomGraph(GV.k * Math.exp(-dy * 0.0015), e.clientX - r.left - box.clientLeft, e.clientY - r.top - box.clientTop);
+  }, { passive: false });
+  box.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });  // 擋掉瀏覽器的中鍵自動捲動
+  box.addEventListener("pointerdown", (e) => {
+    // 中鍵：任何地方都能拖；左鍵：只有空白處（節點留給點擊）；手指：任何地方
+    const ok = e.button === 1 || (e.button === 0 && (e.pointerType === "touch" || !e.target.closest(".node")));
+    if (ok) GDRAG = { id: e.pointerId, px: e.clientX, py: e.clientY, x: GV.x, y: GV.y, on: false };
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!GDRAG || e.pointerId !== GDRAG.id) return;
+    const dx = e.clientX - GDRAG.px, dy = e.clientY - GDRAG.py;
+    if (!GDRAG.on) {
+      if (Math.hypot(dx, dy) < 4) return;
+      GDRAG.on = true; box.classList.add("panning");
+      try { box.setPointerCapture(e.pointerId); } catch {}
+    }
+    GV.x = GDRAG.x + dx; GV.y = GDRAG.y + dy; applyGraphView();
+  });
+  const end = (e) => {
+    if (!GDRAG || e.pointerId !== GDRAG.id) return;
+    if (GDRAG.on) saveGraphView();
+    GDRAG = null; box.classList.remove("panning");
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
+  $("#gIn").onclick = () => zoomGraph(GV.k * 1.25);
+  $("#gOut").onclick = () => zoomGraph(GV.k / 1.25);
+  $("#gZoom").onclick = () => { GV.x = 0; GV.y = 0; GV.k = 1; applyGraphView(); saveGraphView(); };
+  $("#gFit").onclick = fitGraph;
+  $("#gHide").onchange = (e) => { e.target.blur(); GV.hide = e.target.checked; GV.x = 0; GV.y = 0; saveGraphView(); renderGraph(); };
+}
+bindGraphView();
+function bindGraphHover() {
+  const svg = $("#graphSvg"); if (!svg) return;
+  svg.querySelectorAll(".node").forEach((n) => {
+    n.addEventListener("mouseenter", () => {
+      const id = n.dataset.id, up = CTX.up.get(id), down = CTX.down.get(id), rel = new Set([id, ...up, ...down]);
+      svg.classList.add("hovering");
+      svg.querySelectorAll(".node").forEach((m) => m.classList.toggle("dim", !rel.has(m.dataset.id)));
+      svg.querySelectorAll(".edge").forEach((e) => {
+        const f = e.dataset.from, t = e.dataset.to;
+        const on = ((up.has(f) || f === id) && (up.has(t) || t === id)) || ((down.has(f) || f === id) && (down.has(t) || t === id));
+        e.classList.toggle("hl", on); e.classList.toggle("dim", !on);
+      });
+    });
+    n.addEventListener("mouseleave", () => { svg.classList.remove("hovering"); svg.querySelectorAll(".dim,.hl").forEach((e) => e.classList.remove("dim", "hl")); });
+  });
+}
+// ---- 任務搜尋：代號（T3 → T03）、名稱、職責、範圍、驗收標準、備註、角色、負責人都搜得到
+let TABLE_Q = "";
+function normTaskId(s) { const m = /^([a-z]+)\s*0*(\d+)$/i.exec(s.trim()); return m ? m[1].toUpperCase() + m[2].padStart(2, "0") : s.trim().toUpperCase(); }
+function taskText(t) {
+  const r = roleById(t.role);
+  return [t.id, t.name, t.desc, t.scope, t.outOfScope, t.contract, t.folder, t.notes, t.gate,
+    ...(t.acceptance || []).map((a) => typeof a === "string" ? a : JSON.stringify(a)),
+    r?.title, r?.nickname, t.assignee, t.assignee ? nickOf(t.assignee) : "", VIEW_LABEL[CTX.V.get(t.id)]].filter(Boolean).join("\n");
+}
+function taskScore(t, q) {
+  q = (q || "").trim(); if (!q) return 0;
+  const id = t.id.toUpperCase(), uq = q.toUpperCase();
+  if (id === uq || id === normTaskId(q)) return 100;
+  if (id.startsWith(uq)) return 80;
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean), hay = taskText(t).toLowerCase(), name = t.name.toLowerCase();
+  if (!terms.every((w) => hay.includes(w))) return 0;
+  return terms.every((w) => name.includes(w)) ? 60 : 30;
+}
+function searchTasks(q) {
+  return DB.tasks.map((t) => [taskScore(t, q), t]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].id.localeCompare(b[1].id)).map(([, t]) => t);
+}
+function hitLine(t, q) {  // 名稱沒命中時，顯示命中的那一段文字
+  const w = q.trim().toLowerCase().split(/\s+/)[0]; if (!w || t.name.toLowerCase().includes(w) || t.id.toLowerCase().startsWith(w)) return "";
+  const line = taskText(t).split("\n").find((l) => l.toLowerCase().includes(w)) || "";
+  const i = line.toLowerCase().indexOf(w), a = Math.max(0, i - 12);
+  return (a ? "…" : "") + line.slice(a, i + w.length + 24);
+}
+let TS_SEL = 0, TS_LIST = [];
+function renderTaskSearch() {
+  const q = $("#tSearch").value, box = $("#tSearchRes");
+  if (!q.trim()) { box.hidden = true; return; }
+  const all = searchTasks(q); TS_LIST = all.slice(0, 10); TS_SEL = Math.min(TS_SEL, Math.max(0, TS_LIST.length - 1));
+  box.innerHTML = TS_LIST.length ? TS_LIST.map((t, i) => {
+    const hit = hitLine(t, q);
+    return `<div class="it${i === TS_SEL ? " sel" : ""}" data-ts="${esc(t.id)}"><b>${esc(t.id)}</b><span class="nm">${esc(t.name)}${hit ? `<span class="hit">${esc(hit)}</span>` : ""}</span>
+      ${chip(CTX.V.get(t.id))}<span class="who">${t.assignee ? esc(nickOf(t.assignee)) : ""}</span></div>`;
+  }).join("") + (all.length > 1 ? `<div class="it more" data-ts-all="1">在「全部任務」列出全部 ${all.length} 筆 ↓</div>` : "")
+    : `<div class="it" style="cursor:default"><span class="who">找不到「${esc(q)}」相關的任務</span></div>`;
+  box.hidden = false;
+}
+function openTaskFromSearch(id) {
+  $("#tSearchRes").hidden = true; $("#tSearch").blur();
+  select("task", id);
+}
+function table() {
+  const rows = DB.tasks.filter((t) => (TASK_FILTER === "all" || CTX.V.get(t.id) === TASK_FILTER) && (!TABLE_Q || taskScore(t, TABLE_Q) > 0));
+  if (!rows.length) return `<div class="empty">沒有符合的任務${TABLE_Q ? `（篩選「${esc(TABLE_Q)}」）` : ""}</div>`;
+  return `<table><thead><tr><th>ID</th><th>任務</th><th>角色</th><th>階段</th><th>依賴</th><th>狀態</th><th>負責</th><th>下游</th><th>職責</th></tr></thead><tbody>
+    ${rows.map((t) => `<tr data-task="${t.id}"><td><b>${t.id}</b></td><td>${esc(t.name)}</td><td>${roleBadge(t.role)}</td><td>${t.phase ?? "-"}</td>
+      <td>${t.deps.map((d) => `<span class="s-${CTX.V.get(d) || "waiting"}">${d}</span>`).join(", ") || "—"}</td>
+      <td>${chip(CTX.V.get(t.id))}${provChip(t)}</td><td>${esc(t.assignee) || "—"}</td><td>${CTX.down.get(t.id).size}</td><td class="desc">${esc(t.desc)}</td></tr>`).join("")}
+  </tbody></table>`;
+}
+
+/* =================================================================== 手機連線 */
+let pairTimer = null;
+async function mobileDrawer(dr) {
+  clearInterval(pairTimer);
+  let m;
+  try { m = await api("GET", "/api/mobile"); } catch (e) { toast(e.message); return; }
+  const many = m.devices.length > 1;
+  const devs = m.devices.map((d) => `<div class="src"><b>${esc(d.name)}</b><span style="float:right">${many ? `<button class="small" data-keeponly="${esc(d.id)}" title="撤銷其他所有裝置（同一支手機重複配對時用）">只保留這台</button> ` : ""}<button class="small" data-revoke="${esc(d.id)}">撤銷</button></span>
+      <span class="who">配對於 ${fmtTime(d.createdAt)} · 最後使用 ${fmtTime(d.lastSeen)} · ${esc(d.lastIp || "")}${d.pairedVia?.why ? ` · 配對原因：${esc(d.pairedVia.why)}${d.pairedVia.fetchSite ? `（${esc(d.pairedVia.fetchSite)}）` : ""}` : ""}</span></div>`).join("") || '<div class="who">還沒有配對任何裝置</div>';
+  dr.innerHTML = `
+    <div class="dh"><h3>📱 手機連線</h3><button class="small" data-close="1" aria-label="關閉">✕</button></div>
+    <div class="db">
+      <div class="field"><span class="lab">方法一：跟某一位 agent 直接對話（推薦）</span>
+        <div class="val">用 <code>TaskHub.bat</code> 叫醒 agent 時，預設會開啟 Claude Code 的「遠端控制」。手機打開 Claude App（或 claude.ai/code），找到「TaskHub 名字」的工作階段，就能直接跟他對話、核准權限請求。</div>
+        <div class="gatebox" style="margin-top:6px">安全性：透過你的 Claude 帳號登入和 Anthropic 的加密連線，電腦不需要開放任何連接埠。請替登入 Claude 的帳號開啟兩步驟驗證。</div></div>
+      <div class="field"><span class="lab">方法二：在手機上看小屋、寫信給大家、核准任務</span>
+        ${m.enabled ? `<div class="val">手機連線模式：<b class="lic-ok">開啟中</b>。手機瀏覽器開啟以下網址：</div>
+          ${m.urls.map((u) => `<code class="cmd" style="margin-top:4px">${esc(u.url)}</code><div class="who">${esc(u.kind)}</div>`).join("") || '<div class="who">找不到可用的網路介面</div>'}
+          <div style="margin-top:10px"><button class="primary" id="mPair">產生配對碼</button></div>
+          <div id="mCode" style="margin-top:8px"></div>`
+        : `<div class="val">目前<b>只有這台電腦</b>能看小屋。要讓手機連線：關掉小屋的黑色視窗，重新執行 <code>TaskHub.bat</code> 並選擇「2. 開啟小屋面板＋手機連線」。</div>`}
+        <div class="gatebox" style="margin-top:8px">
+          • 只有輸入過配對碼的裝置才能進入；配對碼 5 分鐘內有效、只能用一次。<br>
+          • 配對記在<b>這個網址＋這個瀏覽器</b>：請一律用同一個網址、同一個瀏覽器的<b>一般分頁</b>開（可以加書籤或釘選分頁）。無痕分頁、換瀏覽器、從其他 App 內建的瀏覽器打開，都會被當成新裝置。<br>
+          • 同一個 Wi-Fi 的連線沒有加密：請只在家裡等信任的網路使用。<br>
+          • 外出時請用 <b>Tailscale</b>（免費的私人加密網路）：電腦和手機都安裝並登入同一個帳號後，用 100. 開頭的網址連線。<b>不要</b>在路由器開連接埠轉發，讓小屋暴露在網路上。<br>
+          • 手機上不能匯入任務或管理裝置。</div></div>
+      <div class="field"><span class="lab">🖥 電腦通知：寄給你的信跳在螢幕右下角</span><div id="deskBox" style="font-size:13.5px">載入中…</div></div>
+      <div class="field"><span class="lab">📣 推播：寄給你的信通知到手機（外出也收得到）</span><div id="pushBox" style="font-size:13.5px">載入中…</div></div>
+      <div class="field"><span class="lab">已配對的裝置（遺失手機時請立即撤銷）</span>${devs}</div>
+    </div>`;
+  renderPush(m.urls.find((u) => u.url.includes("//100."))?.url || "");
+  dr.classList.add("open");
+  const showCode = (code, secs) => {
+    const end = Date.now() + secs * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      const el = $("#mCode"); if (!el) return clearInterval(pairTimer);
+      el.innerHTML = left ? `<div style="font:34px var(--pixel);letter-spacing:8px">${esc(code)}</div><div class="who">在手機上輸入，${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} 後失效</div>` : '<div class="who">配對碼已失效，請重新產生</div>';
+      if (!left) clearInterval(pairTimer);
+    };
+    clearInterval(pairTimer); tick(); pairTimer = setInterval(tick, 1000);
+  };
+  if (m.pair) showCode(m.pair.code, m.pair.expiresIn);
+  const btn = $("#mPair");
+  if (btn) btn.onclick = async () => { try { const j = await api("POST", "/api/pair/new", {}); showCode(j.code, j.expiresIn); } catch (e) { toast(e.message); } };
+  dr.querySelectorAll("[data-revoke]").forEach((b) => b.onclick = async () => {
+    if (!confirm("撤銷後這台裝置必須重新配對，確定嗎？")) return;
+    try { await api("POST", `/api/devices/${b.dataset.revoke}/revoke`, {}); toast("已撤銷"); dr.dataset.pack = ""; mobileDrawer(dr); } catch (e) { toast(e.message); }
+  });
+  dr.querySelectorAll("[data-keeponly]").forEach((b) => b.onclick = async () => {
+    try {
+      const url = `/api/devices/${b.dataset.keeponly}/keep-only`;
+      const p = await api("POST", url, {dryRun: true});
+      if (!p.revoked.length) return toast("沒有其他裝置");
+      if (!confirm(`會撤銷以下 ${p.revoked.length} 筆裝置紀錄，它們之後必須重新配對：\n\n${p.revoked.join("\n")}\n\n確定嗎？`)) return;
+      const r = await api("POST", url, {});
+      toast(`已撤銷 ${r.revoked.length} 筆`); mobileDrawer(dr);
+    } catch (e) { toast(e.message); }
+  });
+}
+
+/* =================================================================== QA 錄影（分享版沒有這個功能，留空函式讓其他地方照常呼叫） */
+const VIDS = null;
+const loadVideos = async () => null;
+const tcLinkify = (html) => html;
+const tcNotesHtml = () => "";
+const taskVideosHtml = () => "";
+const openVideoFromUrl = () => {};
+
+async function renderPush(tsUrl) {
+  const box = $("#pushBox"); if (!box) return;
+  let n;
+  try { n = await api("GET", "/api/notify"); } catch (e) { box.textContent = e.message; const d = $("#deskBox"); if (d) d.textContent = e.message; return; }
+  const act = async (body, ok) => { try { await api("POST", "/api/notify", body); if (ok) toast(ok); } catch (e) { toast(e.message); } renderPush(tsUrl); };
+  box.innerHTML = `
+    <div>狀態：${n.enabled ? '<b class="lic-ok">開啟中</b>' : "<b>關閉</b>"}${n.sent ? `　已推播 ${n.sent} 則` : ""}${n.lastSentAt ? `，最後一次 ${fmtTime(n.lastSentAt)}` : ""}</div>
+    ${n.lastError ? `<div class="gatebox" style="margin-top:6px">上次推播失敗（${fmtTime(n.lastErrorAt)}）：${esc(n.lastError)}。會每分鐘自動重試。</div>` : ""}
+    <div style="margin-top:8px">Topic（等於密碼，不要給別人看）：</div>
+    ${n.topic ? `<code class="cmd" style="font-size:16px;user-select:all">${esc(n.topic)}</code>` : '<div class="who">還沒有，請先按「產生 topic」</div>'}
+    <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button class="small" id="pTopic">${n.topic ? "換一個 topic" : "產生 topic"}</button>
+      ${n.topic ? `<button class="small ${n.enabled ? "" : "primary"}" id="pToggle">${n.enabled ? "關閉推播" : "開啟推播"}</button><button class="small" id="pTest">送測試推播</button>` : ""}
+    </div>
+    <label style="display:block;margin-top:10px">點推播時打開的網址（選填，例如 Tailscale 的手機面板網址）
+      <div class="inline"><input id="pClick" style="flex:1" value="${esc(n.clickUrl || "")}" placeholder="${esc(tsUrl || "http://100.x.x.x:8765")}"><button class="small" id="pClickSave">儲存</button></div></label>
+    <div class="gatebox" style="margin-top:10px"><b>手機設定步驟（約 2 分鐘）</b><br>
+      1. 手機安裝 <b>ntfy</b> App（Android：Google Play；iPhone：App Store，搜尋「ntfy」，免註冊）。<br>
+      2. 打開 ntfy → 按「＋」訂閱 → Topic 輸入上面那串字（伺服器保持預設的 ntfy.sh）→ 訂閱。<br>
+      3. 回到這裡按「開啟推播」→「送測試推播」，手機跳出通知就完成了。Android 若沒跳通知，請到系統設定允許 ntfy 通知。<br>
+      • 只推播<b>寄給你本人</b>的信，內容只有寄件人、類型、主旨和信件編號，<b>不含內文和附圖</b>。<br>
+      • 推播由這台電腦送出，所以小屋要開著；小屋關著時的信，下次開小屋會補推（一次很多封會合併成一則）。<br>
+      • 覺得 topic 外流了就按「換一個 topic」，手機再重新訂閱一次。</div>`;
+  const desk = $("#deskBox");
+  if (desk) {
+    desk.innerHTML = `
+      <div>狀態：${n.desktop ? '<b class="lic-ok">開啟中</b>' : "<b>關閉</b>"}</div>
+      ${n.desktop && n.desktopError ? `<div class="gatebox" style="margin-top:6px">上次跳通知失敗（${fmtTime(n.desktopErrorAt)}）：${esc(n.desktopError)}。會每分鐘自動重試。</div>` : ""}
+      <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        <button class="small ${n.desktop ? "" : "primary"}" id="dkToggle">${n.desktop ? "關閉電腦通知" : "開啟電腦通知"}</button><button class="small" id="dkTest">送測試通知</button></div>
+      <div class="who" style="margin-top:6px">點通知會打開小屋面板。小屋要開著才會通知；沒跳出來時檢查 Windows 的「設定 → 系統 → 通知與動作」和「專注輔助」。</div>`;
+    $("#dkToggle").onclick = () => act({ desktop: !n.desktop }, n.desktop ? "已關閉電腦通知" : "已開啟電腦通知");
+    $("#dkTest").onclick = () => act({ test: "desktop" }, "已送出測試通知，看看螢幕右下角");
+  }
+  $("#pTopic").onclick = () => (!n.topic || confirm("換掉 topic 後，手機要重新訂閱新的 topic 才收得到。確定嗎？")) && act({ newTopic: true }, "已產生新的 topic");
+  $("#pToggle") && ($("#pToggle").onclick = () => act({ enabled: !n.enabled }, n.enabled ? "已關閉推播" : "已開啟推播：之後寄給你的信會通知手機"));
+  $("#pTest") && ($("#pTest").onclick = () => act({ test: true }, "已送出測試推播，看看手機"));
+  $("#pClickSave").onclick = () => act({ clickUrl: $("#pClick").value }, "已儲存");
+}
+
+/* =================================================================== 側欄 */
+function renderDrawer() {
+  const dr = $("#drawer");
+  if (dr.contains(document.activeElement) && ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (!SELECTED) { dr.classList.remove("open"); return; }
+  if (SELECTED.kind === "task") return taskDrawer(dr);
+  if (SELECTED.kind === "mobile") { if (dr.dataset.pack !== "@mobile" || !dr.classList.contains("open")) { dr.dataset.pack = "@mobile"; mobileDrawer(dr); } return; }
+  dr.dataset.pack = "";
+  return agentDrawer(dr);
+}
+function taskDrawer(dr) {
+  const t = CTX.M.get(SELECTED.id); if (!t) { SELECTED = null; dr.classList.remove("open"); return; }
+  const v = CTX.V.get(t.id);
+  const depChips = (ids) => ids.length ? ids.map((d) => `<span class="chip s-${CTX.V.get(d) || "waiting"}" data-task="${d}">${d} ${esc(CTX.M.get(d)?.name || "?")}</span>`).join("") : '<span class="who">無</span>';
+  dr.innerHTML = `
+    <div class="dh"><h3>${t.id} ${esc(t.name)}</h3>${chip(v)}${provChip(t)}<button class="small" data-copy-task="${esc(t.id)}" title="複製「代號 名稱」，貼給 agent">📋 複製</button><button class="small" data-close="1" aria-label="關閉">✕</button></div>
+    <div class="db">
+      ${t.gate ? `<div class="field"><div class="gatebox">⚠ ${esc(t.gate)}</div></div>` : ""}
+      ${t.status === "paused" ? `<div class="field">${pauseBox(t)}</div>` : ""}
+      ${t.provisional ? `<div class="field"><div class="provbox"><b>⏳ 自動驗收：暫時完成，待您複核</b>
+        <div class="who">${esc(nickOf(t.provisional.by || "?"))} 驗收通過 · ${fmtTime(t.provisional.at)}，下游已解鎖</div>
+        ${(t.provisional.unchecked || []).length ? `<div class="who" style="margin-top:4px">驗收者沒有勾選、需要您確認：</div><ul>${t.provisional.unchecked.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <div class="inline" style="margin-top:6px"><button class="primary" id="dConfirm">✔ 複核通過</button><button id="dReject" title="改回進行中，負責人會收到通知">↩ 退回</button></div>
+      </div></div>` : ""}
+      <div class="field"><span class="lab">建議角色 · 協作</span><div class="val">${roleBadge(t.role) || "—"} ${(t.collab || []).map(roleBadge).join(" ")}</div></div>
+      <div class="field"><span class="lab">職責</span><div class="val">${esc(t.desc)}</div></div>
+      <div class="field"><span class="lab">範圍</span><div class="val">${esc(t.scope || "—")}</div></div>
+      <div class="field"><span class="lab">非範圍</span><div class="val">${esc(t.outOfScope || "—")}</div></div>
+      <div class="field"><span class="lab">契約</span><div class="val">${esc(t.contract || "—")}</div></div>
+      <div class="field"><span class="lab">資料夾 · 建議階段</span><div class="val">${esc(t.folder || "—")} · 階段 ${t.phase ?? "-"}</div></div>
+      <div class="field"><span class="lab">依賴（上游）</span><div class="deplist">${depChips(t.deps)}</div></div>
+      <div class="field"><span class="lab">被依賴（直接下游）</span><div class="deplist">${depChips(CTX.kids.get(t.id))}</div></div>
+      <div class="field"><span class="lab">驗收標準${t.qa ? `（QA：${t.qa.passed ? "通過" : "未通過"}，${esc(t.qa.by)} ${fmtTime(t.qa.at)}）` : ""}</span>
+        ${t.acceptance.map((a, i) => `<label class="check"><input type="checkbox" data-acc="${i}" ${a.ok ? "checked" : ""}><span>${esc(a.text)}</span></label>`).join("") || '<span class="who">未設定</span>'}</div>
+      ${["ready", "waiting"].includes(v) || t.status === "in_progress" ? `<div class="field"><span class="lab">${t.status === "in_progress" ? "改派給" : "分派給"}</span>
+        <div class="inline"><select id="dAssign">${agentOptions(t.role)}</select><button class="primary" id="dAssignBtn">${t.status === "in_progress" ? "改派" : "分派"}</button></div></div>` : ""}
+      <div class="field inline">
+        <div><label for="fStatus">狀態</label><select id="fStatus">${STATUS_OPTIONS.map((s) => `<option value="${s}" ${t.status === s ? "selected" : ""}>${STATUS_LABEL[s]}</option>`).join("")}</select></div>
+        <div><span class="lab" style="font-size:12px;color:var(--muted)">負責</span><div class="val" style="padding:6px 0">${esc(t.assignee || "未指定")}</div></div>
+      </div>
+      <div class="field"><span class="lab">交接文件</span>
+        ${t.handoff ? `<div class="val">${esc(whoLabel(t.handoff.by))} 於 ${fmtTime(t.handoff.at)} 更新 <button class="small" data-handoff="${t.id}">查看</button></div>`
+          : `<div class="who">${t.status === "todo" ? "開始工作後由負責人建立" : "尚未建立（提交驗收前必須寫）"}</div>`}</div>
+      ${(DB.edits || []).some((e) => e.task === t.id) ? `<details class="field"><summary class="lab">內容修改紀錄（${DB.edits.filter((e) => e.task === t.id).length}）</summary>${DB.edits.filter((e) => e.task === t.id).slice(0, 20).map(editCard).join("")}</details>` : ""}
+      <div class="field"><label for="fNotes">備註與回報紀錄</label><textarea id="fNotes">${esc(t.notes)}</textarea><div id="dTc">${tcNotesHtml(t)}</div></div>
+      <div class="field" style="display:flex;gap:8px;flex-wrap:wrap">
+        ${t.status === "review" ? `<button class="primary" id="dPass">驗收通過</button>` : ""}
+        ${t.assignee ? `<button data-compose="${esc(t.assignee)}" data-compose-task="${t.id}">寫信給 ${esc(t.assignee)}</button>` : ""}
+        <button data-card="${t.id}">任務單</button>
+      </div>
+      ${t.startedAt || t.doneAt ? `<div class="who">${t.startedAt ? `開始：${fmtTime(t.startedAt)}　` : ""}${t.doneAt ? `完成：${fmtTime(t.doneAt)}` : ""}</div>` : ""}
+    </div>`;
+  dr.classList.add("open");
+  $("#fStatus").onchange = (e) => setStatus(t.id, e.target.value);
+  $("#fNotes").onchange = (e) => putTasks(`${t.id} 更新備註（屋主）`, () => { t.notes = e.target.value; });
+  dr.querySelectorAll("[data-acc]").forEach((cb) => cb.onchange = () => { const a = t.acceptance[+cb.dataset.acc]; putTasks(`${t.id} 驗收「${a.text}」${cb.checked ? "✓" : "取消"}`, () => { a.ok = cb.checked; }); });
+  const pass = $("#dPass"); if (pass) pass.onclick = () => setStatus(t.id, "done");
+  const cf = $("#dConfirm"); if (cf) cf.onclick = () => post(`/api/tasks/${encodeURIComponent(t.id)}/confirm`, {}, `${t.id} 複核通過，已正式完成`);
+  const rj = $("#dReject"); if (rj) rj.onclick = () => { if (confirm(`退回 ${t.id}？狀態會改回「進行中」，已解鎖的下游可能也要跟著調整。`)) setStatus(t.id, "in_progress"); };
+  const ab = $("#dAssignBtn"); if (ab) ab.onclick = () => assign(t.id, $("#dAssign").value);
+}
+function agentDrawer(dr) {
+  const isRole = SELECTED.kind === "role";
+  const name = isRole ? null : SELECTED.id;
+  const a = name ? agents()[name] : null;
+  const rid = isRole ? SELECTED.id : a?.role;
+  const r = roleById(rid); if (!r) { SELECTED = null; dr.classList.remove("open"); return; }
+  const members = agentsOfRole(rid);
+  const v = name ? agentView(name) : null;
+  const myTasks = name ? DB.tasks.filter((t) => t.assignee === name && t.status !== "done") : [];
+  const roleTasks = DB.tasks.filter((t) => t.role === rid && t.status !== "done");
+  const msgs = name ? S.messages.filter((m) => m.from === name || addressed(m, name)).slice(-10).reverse() : [];
+  const variant = name ? members.indexOf(name) : 0;
+  dr.innerHTML = `
+    <div class="dh"><h3>${name ? `${esc(nickOf(name))}${aliasOf(name) ? ` <span class="who">「${esc(aliasOf(name))}」</span>` : ""} <span class="who">${esc(name)}</span>` : esc(r.title)}</h3>${v ? `<span class="st"><span class="dot bg-${viewDot(name, v)}"></span>${viewLabel(name, v)}</span>` : ""}<button class="small" data-close="1" aria-label="關閉">✕</button></div>
+    <div class="db">
+      <div class="avatar-lg"><img src="${avatar(rid, variant)}" alt=""><div><div style="font:15px var(--pixel)">${esc(r.title)}</div><div class="who">${esc(r.nickname)} · ${esc(r.station || "")}</div>
+        ${a ? `<div class="who">最後活動 ${fmtTime(a.lastSeen)}${a.doing ? `<br>正在：${esc(a.doing)}` : ""}</div>` : ""}</div></div>
+      <div class="field"><span class="lab">職責</span><ul class="duties">${(r.duties || []).map((d) => `<li>${esc(d)}</li>`).join("")}</ul></div>
+      ${name ? modelHtml(name) : ""}
+      ${name ? `<div class="field"><span class="lab">手上的任務</span><div class="deplist">${myTasks.map((t) => `<span class="chip s-${t.status}" data-task="${t.id}">${t.id} ${esc(t.name)}</span>`).join("") || '<span class="who">無</span>'}</div></div>` : ""}
+      <div class="field"><span class="lab">這個角色的未完成任務</span><div class="deplist">${roleTasks.map((t) => `<span class="chip s-${CTX.V.get(t.id)}" data-task="${t.id}">${t.id}</span>`).join("") || '<span class="who">無</span>'}</div></div>
+      ${members.length ? `<div class="field"><span class="lab">成員</span><div class="deplist">${members.map((n) => `<span class="chip" data-agent="${esc(n)}" style="cursor:pointer"><span class="dot bg-${viewDot(n)}"></span>${esc(n)}${orphanOf(n) === "lost" ? " ⚠" : orphanOf(n) ? " 👻" : limitOf(n) != null ? " ⛔" : isDoze(n) ? " 💤" : ""}</span>`).join("")}</div></div>` : ""}
+      ${name && operatorOf(name) ? `<div class="field"><div class="gatebox">🔁 <b>目前由 ${esc(operatorOf(name))} 接手</b>（${fmtTime(agents()[name].operator.at)} 起）：他用 <code>hub.py --as ${esc(name)}</code> 收信、做事，寄出的信會標「via ${esc(operatorOf(name))}」。${gemConvLabel(name) ? `<br>Gemini 對話：<b>${esc(gemConvLabel(name))}</b>（${fmtTime(new Date(S.geminiUsage.convs[name].at * 1000).toISOString())} 查）。` : ""}沒有 hooks，信要等他下指令或在等信時才收得到；急件請到他的視窗直接叫他。要換回 Claude：按「↩ 收工轉回 Claude」，小屋會請他收尾、寫交接、handback，再自動關掉他的終端、叫醒 Claude（他自己執行 <code>hub.py --as ${esc(name)} handback</code> 也一樣）。</div></div>` : ""}
+      ${name && (S.dupes || {})[name] ? `<div class="field"><div class="gatebox">⚠ <b>同名重複：有 ${S.dupes[name].length} 個活著的 ${esc(name)} 對話</b>，會搶信搶任務。${S.dupes[name].map((x) => `pid ${x.pid}（${esc(x.status || "?")}${x.registered ? "・小屋登記" : ""}）${x.registered ? "" : ` <button data-dedupe="${x.pid}" data-dedupe-name="${esc(name)}">關掉這個</button>`}`).join("；")}</div></div>` : ""}
+      ${v === "idle" ? `<div class="field"><div class="gatebox">待命中：視窗在背景等信，<b>不消耗 token</b>。收到信會在幾秒內醒來；最多等 25 分鐘，之後就回去休息。</div></div>` : ""}
+      ${name && orphanOf(name) ? `<div class="field"><div class="gatebox">${orphanOf(name) === "lost"
+          ? `⚠ <b>終端機視窗已經關掉，但 Claude Code 還在背景跑</b>${S.procs[name].lostAt ? `（${fmtTime(S.procs[name].lostAt)} 偵測到）` : ""}。手機 Claude App 可能還看得到他，但他的工具和 hooks 都會失敗、收不到信。請選一個：`
+          : `👻 <b>Claude Code 程序已經結束</b>，但小屋還顯示他醒著（例如視窗被強制關掉、沒有跑到收尾）。`}
+          「開回來」會在電腦上開新視窗，用 <code>claude --resume</code> 接回原本的對話（記憶都在）；「關掉」會結束殘留的程序，把他改回休息。</div></div>
+        <div class="field" style="display:flex;gap:8px;flex-wrap:wrap">${S.procs[name].sid ? `<button class="primary" data-orphan="reopen" data-orphan-name="${esc(name)}">↻ 開回來</button>` : ""}<button data-orphan="kill" data-orphan-name="${esc(name)}">✖ 關掉</button></div>`
+        : name && (permOf(name) || deafOf(name)) ? permHtml(name)
+        : name && limitOf(name) != null ? `<div class="field"><div class="gatebox">⛔ <b>碰到用量上限</b>${limitOf(name) ? `（${limitOf(name)}）` : "（抓不到重置時間）"}，回合已經停下。重置前輸入也會失敗；重置後到他的 Claude Code 視窗（或手機 Claude App 裡的「TaskHub ${esc(name)}」）輸入「繼續」，他就會接著做。${agents()[name].limit?.detail ? `<br><span class="who">${esc(agents()[name].limit.detail.slice(0, 160))}</span>` : ""}</div></div>`
+        : name && isDoze(name, v) ? `<div class="field"><div class="gatebox">💤 <b>視窗開著，但沒在等信</b>（不消耗 token）。寄給他的信和分派的任務<b>不會自動送到</b>：請到他的 Claude Code 視窗（或手機 Claude App 裡的「TaskHub ${esc(name)}」）輸入任何訊息，他就會醒來收信。</div></div>
+        <div class="field"><button class="small" data-wake="${esc(rid)}" data-wake-name="${esc(name)}" data-wake-local="1">視窗其實已經關了？改開新視窗</button></div>`
+        : !name || v === "resting" || (["blocked", "waiting"].includes(v) && !isAwake(a)) ? `<div class="field"><div class="gatebox">正在小屋裡休息（沒有 Claude Code 視窗，不消耗 token）。寄給他的信和分派的任務會先放著，叫醒後會第一時間看到。</div></div>
+        <div class="field" style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-wake="${esc(rid)}" data-wake-name="${esc(name || "")}">叫醒${name ? " " + esc(name) : ""}</button><button data-wake="${esc(rid)}" data-wake-name="${esc(name || "")}" data-wake-local="1">只在電腦叫醒</button>${name && S.gemini && S.models?.[name]?.operator === "gemini" ? `<button data-wake="${esc(rid)}" data-wake-name="${esc(name)}" data-wake-claude="1" title="這個角色預設交給 Gemini；按這顆改開 Claude 視窗">用 Claude 叫醒</button>` : ""}</div>
+        <div class="field"><span class="who">會在電腦上開一個新視窗。「叫醒」會開遠端控制，手機 Claude App 也能跟他對話；在手機面板上按，一樣是開在電腦上。</span></div>`
+        : ""}
+      <div class="field" style="display:flex;gap:8px;flex-wrap:wrap">
+        ${name ? `<button class="primary" data-compose="${esc(name)}">寫信給 ${esc(name)}</button>` : ""}
+        ${name && S.gemini ? (operatorOf(name)
+          ? `${a?.geminiReturn ? "" : `<button class="primary" data-ret="${esc(name)}" title="請 ${esc(operatorOf(name))} 收尾、寫交接、handback；交還後小屋自動關他的 agy 終端並叫醒 Claude">↩ 收工轉回 Claude</button>`}<button data-takeover="restart" data-takeover-name="${esc(name)}" title="${gemLive(a) ? "關掉舊的 agy 終端並接回原對話重開（套用新白名單或重整）" : "目前沒有開著的 agy 終端：立即開一個並接回原對話"}">${gemLive(a) ? "🔄 重開 Gemini 終端" : "▶ 開啟 Gemini 終端"}</button><button data-takeover="prompt" data-takeover-name="${esc(name)}" title="再複製一次貼給 ${esc(operatorOf(name))} 的開工提示">📋 複製開工提示</button><button data-takeover="handback" data-takeover-name="${esc(name)}" title="立刻收回（不等 ${esc(operatorOf(name))} 收尾）">↩ 收回</button>`
+          : `<button data-takeover="takeover" data-takeover-name="${esc(name)}" title="Claude 用量不足時：把這位成員交給 Gemini（Antigravity）接手，直接開出 Gemini 對話">🔁 交給 Gemini</button>`) : ""}
+        ${name && canFocus(name) ? `<button data-focus="${esc(name)}" title="把 ${esc(name)} 的 ${focusGem(name) ? "Gemini（agy）" : "Claude Code "}終端機視窗帶到電腦畫面最前面（只在電腦上有這個按鈕）">🖥 跳到終端機</button>` : ""}
+        <button data-compose="@${esc(rid)}">寫信給 @${esc(r.title)}</button>
+      </div>
+      ${name ? returnHtml(name) : ""}
+      ${name && hasTerm(name) && !orphanOf(name) ? safeHtml(name) : ""}
+      ${name ? `<div class="field"><span class="lab">最近往來</span><div class="mail" style="max-height:none">${msgs.map(msgHtml).join("") || '<span class="who">沒有信件</span>'}</div></div>` : ""}
+    </div>`;
+  dr.classList.add("open");
+}
+
+/* =================================================================== 事件 */
+document.addEventListener("click", async (e) => {
+  const n = e.target.closest("svg .node"); if (n) return select("task", n.dataset.id);
+  const el = e.target.closest("[data-edit-act],[data-prov],[data-task],[data-agent],[data-role],[data-assign],[data-card],[data-status],[data-tfilter],[data-mfilter],[data-reply],[data-resolve],[data-handled],[data-unhandle],[data-handled-all],[data-keep],[data-unkeep],[data-send-reply],[data-expand],[data-compose],[data-close],[data-mailbox],[data-pack],[data-akind],[data-handoff],[data-wake],[data-open-msg],[data-msg-reply],[data-atoggle],[data-orphan],[data-dedupe],[data-focus],[data-takeover],[data-safe],[data-ret]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.wake) return wake(d.wake, d.wakeName, !d.wakeLocal, false, !!d.wakeClaude);
+  if (d.prov) return provNav(d.prov);
+  if (d.editAct) return editAct(d.editAct, d.editId);
+  if (d.dedupe) return dedupeAct(d.dedupeName, Number(d.dedupe));
+  if (d.orphan) return orphanAct(d.orphan, d.orphanName);
+  if (d.takeover) return takeoverAct(d.takeover, d.takeoverName);
+  if (d.safe) return safeAct(d.safe, d.safeName);
+  if (d.ret) return returnAct(d.ret);
+  if (d.focus) return focusAgent(d.focus);
+  if (d.openMsg) return openMsg(d.openMsg);
+  if (d.msgReply) {
+    const body = $("#msgReply").value.trim(); if (!body && !ATT.reply.length) return toast("請先寫回覆內容");
+    if (ATT_BUSY) return toast("圖片還在上傳，請稍等");
+    const dz = dozingFor(S.messages.find((x) => x.id === +d.msgReply)?.from);
+    if (await post("/api/messages", { replyTo: +d.msgReply, body, images: ATT.reply }, "已回覆")) { $("#msgReply").value = ""; ATT.reply = []; renderMsg(); dozeToast("已回覆", dz); }
+    return;
+  }
+  if (d.close) select(null);
+  else if (d.assign) assign(d.assign, document.querySelector(`[data-assign-for="${d.assign}"]`)?.value);
+  else if (d.card) openCard(d.card);
+  else if (d.handoff) openHandoff(d.handoff);
+  else if (d.status) { const [id, s] = d.status.split(":"); setStatus(id, s); }
+  else if (d.tfilter) { TASK_FILTER = d.tfilter; render(); }
+  else if (d.mfilter) { MAIL_FILTER = d.mfilter; renderMail(); }
+  else if (d.mailbox) { MAIL_FILTER = "me"; renderMail(); $("#mailList").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  else if (d.compose) { composeTo(d.compose, d.composeTask); if (d.composeSubject) $("#cSubject").value = d.composeSubject; }
+  else if (d.expand) { if (e.target.closest("a") || window.getSelection()?.toString()) return; const id = +d.expand; expanded.has(id) ? expanded.delete(id) : expanded.add(id); el.classList.toggle("full"); }
+  else if (d.resolve) post(`/api/messages/${d.resolve}/resolve`, {}, `#${d.resolve} 已結案`);
+  else if (d.handled) post("/api/messages/handled", { ids: [+d.handled], done: true }, `#${d.handled} 已處理`);
+  else if (d.keep) post("/api/messages/kept", { ids: [+d.keep], keep: true }, `📌 #${d.keep} 已留存（在「📌 留存」分類找得到）`);
+  else if (d.unkeep) post("/api/messages/kept", { ids: [+d.unkeep], keep: false }, `#${d.unkeep} 已取消留存`);
+  else if (d.unhandle) post("/api/messages/handled", { ids: [+d.unhandle], done: false }, `#${d.unhandle} 放回待處理`);
+  else if (d.handledAll) {
+    const ids = S.messages.filter(ownerTodo).map((m) => m.id);
+    if (ids.length && confirm(`把寄給你、還沒處理的 ${ids.length} 封信全部標記為已處理？
+（之後可以在每封信按「↩ 改回待處理」）`))
+      post("/api/messages/handled", { ids, done: true }, `${ids.length} 封已處理`);
+  }
+  else if (d.reply) {
+    const acts = el.closest(".acts"); if (acts.querySelector("textarea")) return;
+    acts.insertAdjacentHTML("beforeend", `<textarea placeholder="回覆內容"></textarea><button class="primary small" data-send-reply="${d.reply}">送出回覆</button>`);
+    acts.querySelector("textarea").focus();
+  } else if (d.sendReply) {
+    const text = el.closest(".acts").querySelector("textarea").value.trim();
+    if (!text) return toast("請輸入回覆內容");
+    document.activeElement.blur();
+    const dz = dozingFor(S.messages.find((x) => x.id === +d.sendReply)?.from);
+    post("/api/messages", { replyTo: +d.sendReply, body: text }, "已回覆").then((ok) => ok && dozeToast("已回覆", dz));
+  }
+  else if (d.task) select("task", d.task);
+  // 點成員只開詳情，不自動開寫信（：常常只是想看任務，寫信視窗會擋到其他面板）；要寫信按詳情裡的「寫信給 xxx」
+  else if (d.agent) select("agent", d.agent);
+  else if (d.role) { const m = agentsOfRole(d.role); m.length === 1 ? select("agent", m[0]) : select("role", d.role); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if ($("#modalBg").classList.contains("open")) $("#modalBg").classList.remove("open");
+    else if (composeIsOpen() && !$("#msgBg").classList.contains("open")) closeCompose();
+    else if (SELECTED) select(null);
+  }
+});
+$("#compose").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = { to: $("#cTo").value, type: $("#cType").value, task: $("#cTask").value, subject: $("#cSubject").value, body: $("#cBody").value, images: ATT.compose };
+  if (!body.to) return toast("請選擇收件人");
+  if (ATT_BUSY) return toast("圖片還在上傳，請稍等");
+  document.activeElement.blur();
+  const dz = dozingFor(body.to);
+  if (await post("/api/messages", body, `已寄給 ${whoLabel(body.to)}${body.images.length ? `（附圖 ${body.images.length} 張）` : ""}`)) {
+    dozeToast(`已寄給 ${whoLabel(body.to)}`, dz);
+    $("#cSubject").value = ""; $("#cBody").value = ""; ATT.compose = []; renderAtt("compose");
+    saveDraft(); closeCompose();
+  }
+});
+$("#composeFab").onclick = () => openCompose();
+$("#composeClose").onclick = () => closeCompose();
+$("#compose").addEventListener("input", saveDraft);
+$("#compose").addEventListener("change", saveDraft);
+$("#btnMobile").onclick = () => select("mobile", "mobile");
+
+// ---- 任務搜尋事件
+$("#mailSearch").addEventListener("input", () => runMailSearch());
+$("#mailSearch").addEventListener("keydown", (e) => {
+  if ($("#msgBg").classList.contains("open")) return;  // 大視窗開著時 Esc 交給大視窗
+  const q = e.target.value.trim(), list = msList();
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const ready = MS_RES && MS_RES.q === q;
+    const id = ready && list.length ? list[MS_SEL]?.id : /^#?\s*\d+$/.test(q) ? +q.replace(/\D/g, "") : null;
+    if (id) { e.target.blur(); openMsg(id); } else runMailSearch(0);
+  } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (!list.length) return;
+    e.preventDefault(); MS_SEL = (MS_SEL + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length; renderMailSearch();
+    $(`#mailSearchRes [data-ms-i="${MS_SEL}"]`)?.scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Escape") {
+    e.stopPropagation(); e.target.value = ""; runMailSearch(); e.target.blur();
+  }
+});
+$("#tSearch").addEventListener("input", () => { TS_SEL = 0; renderTaskSearch(); });
+$("#tSearch").addEventListener("focus", renderTaskSearch);
+$("#tSearch").addEventListener("blur", () => setTimeout(() => { $("#tSearchRes").hidden = true; }, 150));
+$("#tSearch").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!TS_LIST.length) return; TS_SEL = (TS_SEL + (e.key === "ArrowDown" ? 1 : -1) + TS_LIST.length) % TS_LIST.length; renderTaskSearch(); }
+  else if (e.key === "Enter") { e.preventDefault(); const t = TS_LIST[TS_SEL]; if (t) openTaskFromSearch(t.id); }
+  else if (e.key === "Escape") { e.stopPropagation(); $("#tSearch").value = ""; $("#tSearchRes").hidden = true; $("#tSearch").blur(); }
+});
+$("#tSearchRes").addEventListener("mousedown", (e) => {
+  e.preventDefault();  // 不讓搜尋框先失焦
+  const it = e.target.closest("[data-ts],[data-ts-all]"); if (!it) return;
+  if (it.dataset.ts) return openTaskFromSearch(it.dataset.ts);
+  TABLE_Q = $("#tSearch").value.trim(); $("#tableQ").value = TABLE_Q; TASK_FILTER = "all";
+  $("#tSearchRes").hidden = true; $("#tSearch").blur(); render();
+  $("#tableQ").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("#tableQ").addEventListener("input", (e) => { TABLE_Q = e.target.value.trim(); $("#table").innerHTML = table(); });
+document.addEventListener("keydown", (e) => {  // 按 / 開始搜尋（正在打字時不攔截）
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""))) return;
+  e.preventDefault(); $("#tSearch").focus(); $("#tSearch").select();
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copy-task]"); if (!b) return;
+  const t = CTX.M.get(b.dataset.copyTask); if (!t) return;
+  const text = `${t.id} ${t.name}`;
+  try { await navigator.clipboard.writeText(text); }
+  catch {  // 手機用區網 http 連線時沒有 clipboard API
+    const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); } catch {} ta.remove();
+  }
+  toast(`已複製「${text}」`);
+});
+
+// ---- 信件附圖：貼上（Ctrl+V）、拖放、📎 選檔（手機會出現相簿／相機）
+const ATT = { compose: [], reply: [] }, MAX_ATT = 6;
+let ATT_PICK = "compose", ATT_BUSY = 0;
+function attHtml(key) {
+  return ATT[key].map((n, i) => `<span class="att"><a href="/api/attachments/${encodeURIComponent(n)}" target="_blank" rel="noopener"><img src="/api/attachments/${encodeURIComponent(n)}" alt="附圖"></a>`
+    + `<button type="button" class="small" data-att-del="${key}:${i}" title="移除">✕</button></span>`).join("") + (ATT_BUSY ? `<span class="who">上傳中…</span>` : "");
+}
+function renderAtt(key) { const el = $(`#att-${key}`); if (el) el.innerHTML = attHtml(key); if (key === "compose" && DRAFT_LOADED) saveDraft(); }
+async function shrinkImage(f) {  // 大張照片先縮小（最長邊 2560、JPEG），截圖通常不受影響
+  if (f.size <= 2_500_000 || f.type === "image/gif") return f;
+  try {
+    const bmp = await createImageBitmap(f), k = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob((b) => res(b && b.size < f.size ? b : f), "image/jpeg", 0.85));
+  } catch { return f; }
+}
+async function addImages(key, files) {
+  const imgs = [...files].filter((f) => f.type.startsWith("image/"));
+  if (!imgs.length) return false;
+  for (const f of imgs) {
+    if (ATT[key].length >= MAX_ATT) { toast(`一封信最多 ${MAX_ATT} 張圖`); break; }
+    ATT_BUSY++; renderAtt(key);
+    try {
+      const blob = await shrinkImage(f);
+      const r = await fetch("/api/attachments", { method: "POST", headers: { "Content-Type": blob.type || "image/png" }, body: blob });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || r.status);
+      ATT[key].push(j.name);
+    } catch (e) { toast(`圖片上傳失敗：${e.message}`); }
+    finally { ATT_BUSY--; renderAtt(key); }
+  }
+  return true;
+}
+const attKeyOf = (el) => el && (el.closest?.("#compose") ? "compose" : el.closest?.("#msgView") ? "reply" : null);
+document.addEventListener("paste", (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (!files.some((f) => f.type.startsWith("image/"))) return;
+  let key = attKeyOf(e.target);
+  if (!key) {
+    const t = e.target, editable = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
+    if (editable) return;
+    key = $("#msgBg").classList.contains("open") ? ($("#att-reply") ? "reply" : null) : "compose";
+    if (!key) return toast("這封信不能回覆，所以不能附圖");
+    if (key === "compose") { openCompose(false); toast("已把圖片附加到「寫信給小屋」"); }
+  }
+  if (!e.clipboardData.getData("text/plain")) e.preventDefault();
+  addImages(key, files);
+});
+for (const ev of ["dragover", "dragleave", "drop"]) document.addEventListener(ev, (e) => {
+  const zone = e.target.closest?.("#compose, #msgView"); if (!zone || !e.dataTransfer?.types?.includes("Files")) return;
+  e.preventDefault();
+  zone.classList.toggle("drag", ev === "dragover");
+  if (ev === "drop") addImages(attKeyOf(zone), e.dataTransfer.files);
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-att-pick],[data-att-del]"); if (!b) return;
+  e.preventDefault();
+  if (b.dataset.attPick) { ATT_PICK = b.dataset.attPick; $("#attFile").click(); }
+  else { const [k, i] = b.dataset.attDel.split(":"); ATT[k].splice(+i, 1); renderAtt(k); }
+});
+$("#attFile").onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ""; await addImages(ATT_PICK, fs); };
+$("#btnPrune").onclick = async () => {
+  const def = S.msgKeepDays ?? 14;
+  const ans = prompt(`刪除「整串都已結案、超過幾天沒有動靜」的信？\n（待回覆的信、屋主還沒看過的信一定會保留；每天也會自動清理超過 ${def} 天的）`, String(def));
+  if (ans === null) return;
+  const days = Number(ans); if (!(days >= 0)) return toast("請輸入天數");
+  try {
+    const j = await api("POST", "/api/messages/prune", { days, dryRun: true });
+    if (!j.pruned.length) return toast(`沒有超過 ${days} 天的過時信件`);
+    if (!confirm(`會刪除 ${j.pruned.length} 封信（${j.pruned.slice(0, 12).map((i) => "#" + i).join("、")}${j.pruned.length > 12 ? "…" : ""}），刪除後無法復原。確定？`)) return;
+    const k = await api("POST", "/api/messages/prune", { days });
+    applyState(k); toast(`已刪除 ${k.pruned.length} 封過時信件`);
+  } catch (e) { toast(e.message); }
+};
+$("#modalClose").onclick = () => $("#modalBg").classList.remove("open");
+$("#msgClose").onclick = () => { $("#msgBg").classList.remove("open"); OPEN_MSG = null; };
+$("#msgBg").onclick = (e) => { if (e.target.id === "msgBg") { $("#msgBg").classList.remove("open"); OPEN_MSG = null; } };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("#msgBg").classList.contains("open")) { $("#msgBg").classList.remove("open"); OPEN_MSG = null; }
+  if (e.key === "Enter" && e.ctrlKey && e.target.id === "msgReply") $("#msgSend")?.click();
+});
+$("#btnClosing").onclick = async () => {
+  const awake = agentNames().filter(awakeNow);
+  const open = agentNames().filter((n) => !awake.includes(n) && ["ok", "lost"].includes(S.procs?.[n]?.kind));  // 停著但視窗還開著
+  if (!awake.length && !open.length) return toast("現在沒有醒著的 agent，也沒有開著的視窗，可以直接離開");
+  if (awake.length && !confirm(`請 ${awake.join("、")} 收工？\n他們會把手上的事做到段落、更新交接文件、回一封「已收工」再停下。`)) return;
+  const auto = (S.caps?.wake ?? true) && confirm(`收工完要自動關掉他們的終端機視窗嗎？\n（確定＝關掉，可以省電、避免誤觸；取消＝視窗留著，之後在視窗打字就能繼續）${open.length ? `\n停著但視窗還開著的 ${open.join("、")} 也會一起關。` : ""}\n只關得掉用 TaskHub.bat 或面板叫醒的視窗；關掉後要用「叫醒」開新對話（會讀交接文件接續）。`);
+  if (!awake.length && !auto) return;
+  post("/api/closing", { autoClose: auto }, awake.length ? `已請大家收工${auto ? "，收工完會自動關視窗" : ""}，收件匣上方會顯示進度` : auto ? "開著的視窗會在幾秒內關掉" : "");
+};
+$("#modalBg").onclick = (e) => { if (e.target.id === "modalBg") $("#modalBg").classList.remove("open"); };
+$("#modalRawBtn").onclick = () => { const md = $("#modalMd"), ta = $("#modalText"); md.hidden = !md.hidden; ta.hidden = !md.hidden; $("#modalRawBtn").textContent = md.hidden ? "Markdown 預覽" : "原文"; };
+$("#modalCopy").onclick = async () => { const ta = $("#modalText"), v = ta.value; try { await navigator.clipboard.writeText(v); } catch { const t = document.createElement("textarea"); t.value = v; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); } toast(ta.dataset.copiedMsg || "已複製"); };
+$("#btnExport").onclick = () => {
+  if (!DB) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" }));
+  a.download = `tasks-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#btnImport").onclick = () => $("#fileImport").click();
+$("#fileImport").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data.tasks)) throw new Error("缺少 tasks 陣列");
+    if (!confirm("匯入會取代目前所有任務資料，確定嗎？")) return;
+    await putTasks(`匯入 ${f.name}`, () => { DB = data; });
+  } catch (err) { toast("匯入失敗：" + err.message); }
+};
+$("#btnTheme").onclick = () => {
+  const root = document.documentElement;
+  const cur = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  root.dataset.theme = cur === "dark" ? "light" : "dark"; lsSet(THEME_KEY, root.dataset.theme);
+  for (const k in VAR_COL) delete VAR_COL[k];
+};
+const savedTheme = lsGet(THEME_KEY); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+
+refresh(true).then(() => { if (location.hash === "#mobile" && isLocal()) select("mobile", "mobile"); });
+})();
+</script>
+</body>
+</html>

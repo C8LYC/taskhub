@@ -1,0 +1,9 @@
+# keep the Windows launchers CRLF and the shell scripts LF, whatever core.autocrlf says
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.png binary

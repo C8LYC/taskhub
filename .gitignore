@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+TaskHub/data/
+*.bak-*
+.claude/settings.local.json
+.DS_Store
+.taskhub-share-manifest.json
